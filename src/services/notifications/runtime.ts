@@ -1,5 +1,18 @@
 import { Platform } from 'react-native';
 import {
+	DIAGNOSTIC_CODES,
+	isNonFailure,
+	type DiagnosticCode,
+	type DiagnosticEvent,
+	type EventSink,
+	type MaintenanceResult,
+	type NotificationRequest,
+	type PermissionState,
+	type PlatformInfo,
+	type ReconcileResult,
+	type StateSnapshot,
+} from '@chipmobilesdk/rn-notification';
+import {
 	createChannels,
 	createInteractions,
 	createMmkvStore,
@@ -11,21 +24,10 @@ import {
 	createSnapshot,
 	createToneResolver,
 	createVerifyStep,
-	DIAGNOSTIC_CODES,
 	initialize,
-	isNonFailure,
-	type DiagnosticCode,
-	type DiagnosticEvent,
-	type EventSink,
 	type Interactions,
-	type MaintenanceResult,
-	type NotificationRequest,
-	type PermissionState,
 	type Permissions,
-	type PlatformInfo,
-	type ReconcileResult,
-	type StateSnapshot,
-} from '@chipmobilesdk/rn-notification';
+} from '@chipmobilesdk/rn-notification/advanced';
 
 import { notificationEngine } from './engine';
 import { LEGACY_CHANNEL_IDS, REMINDER_DOMAIN, reminderTones } from './tones';

@@ -1,10 +1,12 @@
 import {
-	createReconciler,
-	createToneResolver,
 	REPEAT_STOP_PREFIX,
 	type NotificationRequest,
 	type PendingEntry,
 } from '@chipmobilesdk/rn-notification';
+import {
+	createReconciler,
+	createToneResolver,
+} from '@chipmobilesdk/rn-notification/advanced';
 import { createFakeEngine } from '@chipmobilesdk/rn-notification/testing';
 
 import type { RecurringRule } from '../../../domain/recurrence';
