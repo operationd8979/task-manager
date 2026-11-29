@@ -370,14 +370,28 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
         log it, and the persistence across a cold start is the evidence.
     - Pre-existing. vc 5 and earlier have the same code path; it only needs a zone
       change that moves a pending wall-clock entry into the past.
-    - **App fix (uncommitted):**
+    - **App fix (commit `47771bb`):**
       - `src/services/notifications/sync.ts` (`syncReminders`): maintenance failures are
         reported (`reminder.maintenance`, with the SDK's code) and the reconcile runs
         anyway. The reconcile drops the past entry and rebuilds the rest in the device
         zone, so the next maintenance run has nothing left to re-anchor.
       - `ReminderProvider` uses it.
       - 5 tests, one mutation-checked; 443/443 in total.
-      - Not yet verified on a device.
+    - **Verified on the phone, vc 7** (`1.0.7-test`, versionCode 7, from Play 13:31:57):
+      - **Repair.** Before the first open, vc 6's stuck pair was still pending: TZ7 at
+        14:30 ICT and TZ6 at 16:00 ICT. Cold start (pid 29161): one alarm left, TZ6 at
+        14:30 ICT (`1795937400000`). TZ7 (13:00, past) was cancelled. Unchanged 10 s
+        later.
+      - **Round trip with two past entries**, same pid throughout:
+        - On Asia/Kolkata at 12:03 IST: TZ6 re-anchored to 14:30 IST, and TZ7 came back
+          at 13:00 IST (future again on that clock).
+        - "TZ8" was created at 12:30 IST through the picker, which opened at 1:00 PM,
+          the next whole hour. Alarm 12:30 IST (`1795935600000`).
+        - Back on Asia/Ho_Chi_Minh at 13:34 ICT, both TZ8 (12:30) and TZ7 (13:00) were
+          past. One warm return: TZ8 and TZ7 cancelled, TZ6 rewritten to 14:30 ICT
+          (new alarm, `1795937400000`) as the only entry. Unchanged 12 s later.
+        - The timeline read "1 hour LATE" (TZ8), "33 minutes LATE" (TZ7) and "9 hours
+          LATE" (04:00).
     - **Finding for rn-notification:** a re-anchor whose new instant is past the tolerance
       should not fail the cycle. Options: skip and report it (`MOMENT_IN_PAST`), and
       catch per entry so one entry cannot block the others. Also worth a
