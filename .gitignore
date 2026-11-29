@@ -129,3 +129,6 @@ android/app/keystore.properties
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Local scratch notes (raw specs, drafts); never pushed
+/temp/
