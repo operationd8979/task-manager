@@ -235,7 +235,7 @@ internal testing). The account did not own Remove ads (revoked in SL-4).
 | AC-6.1 | vc 4 | Play | ✓ **The first completed purchase through react-native-iap 17 on any device.** The user tapped 1-tap buy with the licence-tester test card, and Play showed "Payment successful", followed by Play's own purchase-verification settings prompt (an account setting, closed by the user). The app showed "✓ PURCHASED · Ads removed · Thank you. Ads are off — no restart needed". After DONE the banner area was gone and the New-task bar was back at the bottom, in the same process (pid 20088) | 2026-11-22 |
 | AC-6.2 | vc 4 | Play | ✓ Airplane mode, force-stop, cold start recorded for 15 s at 6 fps (64 frames): from the splash on, no frame shows the banner area or link | 2026-11-22 |
 | AC-6.3 | vc 4 | Play | ✓ `pm clear --user 0` (permissions re-granted), reopened online: no banner, Settings "Ads removed" without tapping Restore. Then Restore purchase → "PURCHASED · Purchase restored · Ads are off on this device" | 2026-11-22 |
-| AC-6.6 | vc 4 | Play | ✗ as written / ✓ on cold start. The user refunded today's order with revoke (09:33:04 UTC = 16:33:04). Ten background → foreground cycles while online (16:34–16:44, same pid 24696, ≥ 60 s apart, so past rn-payment's once-a-minute limit) never showed the banner. A force-stop and cold start at 16:44:48 showed it immediately | 2026-11-22 |
+| AC-6.6 | vc 4 | Play | ✓ against spec r2 (cold start; ✗ against r1's "next foreground" wording). The user refunded today's order with revoke (09:33:04 UTC = 16:33:04). Ten background → foreground cycles while online (16:34–16:44, same pid 24696, ≥ 60 s apart, so past rn-payment's once-a-minute limit) never showed the banner. A force-stop and cold start at 16:44:48 showed it immediately | 2026-11-22 |
 
 | AC-6.5 (approve) | vc 4 | Play | ✓ The user paid with "Slow test card, approves after a few minutes" at about 16:46. The app's sheet showed "PAYMENT PENDING · The store hasn't confirmed your payment yet · Ads turn off by themselves once the payment completes, even on a later launch", with no BUY (only RESTORE PURCHASE) and the banner still up (002 AC-5.1, AC-5.2). Polled every ~25 s with the app in the foreground: still pending through 16:50:11; at 16:50:36 "PURCHASED · Ads removed" and the banner gone, in the same pid 30307 with no restart (002 AC-5.3). The pending → purchased transition arrived through iap 17's purchase listener with no foreground or relaunch needed | 2026-11-22 |
 
@@ -284,6 +284,134 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
 
   No baseline-APK reproduction was run (see "Not verified").
 
+  **Follow-up, 2026-11-29 (after this feature was done):**
+  - **Reminder half: cause found and fixed in the app.**
+    - **Cause.** An instrumented build on the emulator, after the zone moved from Kolkata
+      to Bangkok, showed `AppState` firing normally. The native zone and the `Intl` default
+      both read `Asia/Bangkok`. Hermes's `Date` kept Kolkata: `getTimezoneOffset()` was
+      −330, and `new Date(y, m, d, h, mi)` resolved in Kolkata. So the SDK re-anchored
+      correctly, and the app's `reconcileReminders` then rebuilt every reminder from
+      `toDateTime` (a `Date` local constructor) at its old instant. That undid the
+      re-anchor until a cold start.
+    - **Fix.** Reminder instants and the window's "today" are now computed in the native
+      zone through `Intl` with an explicit zone (`toInstantInZone` / `todayInZone` in
+      `src/lib/date.ts`, `ReminderNotifications.timeZone()`).
+    - **Verified** on the emulator, development build. Bangkok → Kolkata → Bangkok with
+      foreground returns only (same pid): the alarm re-anchors to the wall-clock 03:00 each
+      time. Before the fix it stayed at the old instant until a cold start.
+    - **Verified on the phone**, vc 5 (`1.0.5-test`, from Play, which carries this fix and
+      the rn-payment branch below). One process throughout, pid 24386, started at 03:37
+      ICT, so its Hermes zone stayed ICT:
+      - The user switched the phone to Asia/Kolkata. "TZ6" was created in the warm process
+        at 14:30. Alarm `origWhen=1795942800000` = **14:30 IST**, the device zone (before
+        the fix it would have been 14:30 ICT = 13:00 IST).
+      - The app went to the background, and the user switched back to Asia/Ho_Chi_Minh.
+        Before reopening, the alarm kept its instant (shown as 16:00 ICT). On a foreground
+        return, same pid, it became `1795937400000` = **14:30 ICT**. It was unchanged 15 s
+        later, so reconcile no longer undoes the re-anchor.
+  - **Same cause, still open: the task form's time picker and "now".** In that warm
+    process with the device on IST:
+    - The form's default start (12:00) was rounded from ICT.
+    - The native picker opened at 10:30 for a field reading 12:00.
+    - Picking 13:00 wrote **14:30** into the field: both directions shifted by the 1h30
+      zone gap.
+    - The timeline's "7 hours LATE" was also measured from ICT.
+    
+    A cold start clears all of it. Any `Date` local getter or constructor in the UI
+    (picker value ↔ `HH:mm`, today, the lateness labels) has to move to the device zone,
+    the way `toInstantInZone` did for reminders. Not fixed here.
+  - **Alarm sound stops after 5 minutes (FR-035b, changed from 15 on 2026-11-29).**
+    `REPEAT_ALERT_MS` in `tones.ts`.
+    - Emulator: posted `INSISTENT` at 03:00, re-posted `ONLY_ALERT_ONCE` at 03:05:00.07.
+    - Phone, vc 5: "Ring5" rang `INSISTENT` at 03:30:03 and went quiet (`ONLY_ALERT_ONCE`)
+      at 03:35:02.
+  - **Payment half: not fixable in the app.**
+    - Nothing in the warm path is cached by the app or rn-payment. `handleForeground` →
+      `syncer.sync('foreground')` → `queryOwned()` → iap `getAvailablePurchases()` runs
+      once a minute, and a purchase the store stops reporting is revoked.
+    - Play Billing's `queryPurchasesAsync` answers from the Play Store app's local cache,
+      and that cache was refreshed only when a new billing connection was made (cold start).
+    - Options: rn-payment reconnects billing on a foreground return when the last sync is
+      old; or a server-side refund signal (Real-Time Developer Notifications); or 002
+      AC-9.x and AC-6.6 read "at the next launch".
+    - **Chosen: the reconnect.** Branch `fix/payment-foreground-reconnect` in `C:\cms`,
+      uncommitted, unpublished (rn-payment 0.11.0 candidate):
+      - New `foregroundReconnectAfterMs` option, default 5 min, `false` turns it off.
+      - `handleForeground` rebuilds a billing connection older than that before it syncs.
+        It never does so under an open purchase, and it does not count its own teardown as
+        a drop.
+      - Eight engine tests.
+      
+      vc 5 bundles it through a local `node_modules` copy.
+    - **Phone result so far: inconclusive.** The user bought at 03:29 and refunded with
+      revoke at 03:31:41 ICT. Warm returns at 03:34:17 (Play's billing service was called
+      by the app at that exact moment) and 03:36:33 did not show the banner. A cold start
+      at 03:37:42 showed it.
+      - The 03:34 return came 2m36s after the refund. Play's own propagation took between
+        44 s and about 3 min on 2026-11-22, so it may simply have been early.
+      - The app had connected at about 03:29, so the 5-minute threshold had probably not
+        passed at 03:34 and no rebuild was due yet.
+    - **Conclusive repeat, 12:16–12:35 ICT: the reconnect works, but it does not fix
+      AC-6.6.** One process throughout (pid 24386) until the control. The app's binding to
+      Play's `InAppBillingService` was read from `dumpsys activity services
+      com.android.vending`.
+
+      | Time | What | App's billing connection | Remove ads |
+      |---|---|---|---|
+      | 12:15:59 | warm return, connection about 16 min old | `3809b3a` → **`283c9f2`** (rebuilt) | not owned |
+      | ~12:25 | purchase, return from Play's sheet | `283c9f2` kept (purchase open, by design) | owned |
+      | ≤12:27:39 | user refunds with revoke; app left in the background | `283c9f2` | — |
+      | 12:33:23 | warm return, 5m44s after the refund | `283c9f2` → **`2f7f452`** (rebuilt) | **still owned** after 45 s |
+      | 12:34:26 | warm return, sync allowed again | `2f7f452` | **still owned** |
+      | 12:34:50 | force-stop, cold start (pid 16087) | new process | **not owned**, banner at once |
+
+      - So rn-payment's `refreshIfStale` does rebuild the connection on the device, and
+        it holds off under an open purchase. Ownership still did not change until a new
+        process.
+    - **Resolution (2026-11-29): Play was never stale, and the app holds "owned" for the
+      whole process by design.**
+      - **Play's side, from its own logcat (`Finsky`):**
+        - 12:27:25.255: an FCM notification of type `in_app_item_canceled` arrived →
+          `[FinskyLibrary] Trying to replicate library` → `Received library replication
+          response` at 12:27:25.79.
+        - The app's billing calls then reached Play at 12:33:28 (reconnect plus query),
+          12:34:32 (sync) and 12:34:56 (cold start). All three came after Play's library
+          had changed.
+      - **The app's side.** `createMonetizationWiring` (`src/services/monetization/
+        wiring.ts`) keeps `ownedThisProcess = latchOwned(...)`, and
+        `effectivePurchaseStatus` / `toAdsEnablement` read it. Once the purchase has been
+        seen as owned, the screens and the ads stay "owned" until the process ends. That is
+        **002 FR-3** ("the one exception is owned → not owned, which applies from the next
+        cold start"), **002 AC-9.2** ("a foreground sync detects a revocation … ads stay off
+        until the next cold start") and plan D-9.
+      - **The stack below the app does not cache purchases:**
+        - rn-payment's `querySnapshot` revokes whatever the store stops reporting.
+        - The adapter's `queryOwned` passes `getAvailablePurchases()` straight through.
+        - openiap-google 4.2.1's `getAvailablePurchases` calls
+          `HelpersKt.restorePurchases(billingClient, …)` → `queryPurchasesAsync`
+          (bytecode). It caches only products (`ProductManager`).
+      - **So AC-6.6 is a spec error in 004, not a defect.** It reads "when the app next
+        returns to the foreground" while citing 002 US-9, which says the next cold start.
+        Measured against 002 the result is ✓: Play had the revoke within about a minute,
+        and the next cold start showed ads at once, today and on 2026-11-22.
+      - **Not directly observed:** the engine reporting `not_entitled` on the warm sync
+        (release builds do not log it). `setprop log.tag.RnIap DEBUG` makes
+        react-native-iap log `getAvailablePurchases result: {purchaseCount…}` on a release
+        build, if that is ever wanted.
+      - **The earlier hypothesis is withdrawn.** It said `queryPurchasesAsync` serves a
+        warm connection from a stale Play Store cache, under "Payment half" above and in
+        the `C:\cms` branch's test header. `foregroundReconnectAfterMs` solves a problem
+        that does not exist. **Recommendation:** discard the branch and do not publish
+        rn-payment 0.11.0 from it.
+      - **AC-6.5 (decline) probably has a different, ordinary cause.** That purchase was
+        never owned, so the latch does not apply. On 2026-11-22 it was watched with the app
+        kept in the foreground, so no foreground event (and no sync) ran until the cold
+        start. Not re-tested.
+- **GMA test creative's body text, correction to SL-4.** On vc 5 (2026-11-29) the
+  accessibility tree does contain the body text "You've loaded a test ad from AdMob. Way
+  to go!". SL-4's "exposes only `Test Ad`" was true of that run, not of GMA 25.5.0 in
+  general. Hold the suggested CHANGELOG wording until it reproduces.
+
   What reading the code ruled out (2026-11-28):
   - The app does intend a foreground resync. `ReminderProvider` calls `sync()` on
     `AppState` "active", which runs `runMaintenance()` → `maintenance.runAutomatic(
@@ -317,6 +445,9 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
   and spec AC-6.6 as written. **Follow-up, outside this upgrade (FR-5):** find which side
   it is, using rn-payment's diagnostics on a debug build, and either fix it or reword 002
   AC-9.x / spec AC-6.6 to "at the next launch".
+  **Superseded 2026-11-29:** neither side. The app latches owned for the process (002 FR-3,
+  AC-9.2), and Play had the revoke within a minute. 002 already says "next cold start", so
+  only 004 AC-6.6 was reworded (spec r2). See "Resolution" under the SL-6 follow-up.
 
 ### Pre-existing, not caused by this upgrade (spec AC-7.5)
 
@@ -381,9 +512,6 @@ _Filled as checks are skipped or cannot complete (AC-3.4)._
   observation. The reason it was not run: the phone holds the Play-signed vc 4, and the
   upload-key-signed baseline cannot install over it without an uninstall that wipes the
   test state.
-- AC-6.6 fails as written (refund/revoke picked up only at a cold start), and the same
-  holds for the declined half of AC-6.5. Pre-existing (see SL-6); follow-up outside this
-  upgrade.
 - AC-2.4 on the SDK-only build specifically: not run, since the account owned Remove ads
   until 14:31. The same check (banner fills, "Test Ad" badge) passed on the later ads17
   build (AC-4.1) and is repeated on the final build in SL-5.

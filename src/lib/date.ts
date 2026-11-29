@@ -94,6 +94,109 @@ export function toDateTime(date: LocalDate, time: LocalTime): Date {
 	return d;
 }
 
+/**
+ * Wall-clock parts of an instant in a named zone, read through `Intl` with the
+ * zone given explicitly.
+ *
+ * Why not `Date`'s local getters: a running JS engine does not reliably pick up
+ * a device time-zone change — `new Date(y, m, d, h, mi)` keeps resolving against
+ * the zone the process started in until the app is killed. An explicit IANA
+ * zone is resolved from the tz database on every call, so it is right in a
+ * warm process too. This is the same method rn-notification's re-anchoring
+ * uses, which is what keeps the two from disagreeing (spec 001 US-6 sc. 10).
+ */
+const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
+	let formatter = zoneFormatters.get(timeZone);
+	if (formatter === undefined) {
+		formatter = new Intl.DateTimeFormat('en-US', {
+			timeZone,
+			hourCycle: 'h23',
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			hour: '2-digit',
+			minute: '2-digit',
+			second: '2-digit',
+		});
+		zoneFormatters.set(timeZone, formatter);
+	}
+	return formatter;
+}
+
+function wallClockInZone(instant: number, timeZone: string) {
+	const parts: Record<string, number> = {};
+	for (const part of zoneFormatter(timeZone).formatToParts(instant)) {
+		if (part.type !== 'literal') {
+			parts[part.type] = Number(part.value);
+		}
+	}
+	return {
+		year: parts.year,
+		month: parts.month,
+		day: parts.day,
+		// Some ICU versions render midnight as 24 even with h23.
+		hour: parts.hour % 24,
+		minute: parts.minute,
+		second: parts.second,
+	};
+}
+
+/** Milliseconds the zone is ahead of UTC at that instant. */
+function zoneOffsetAt(instant: number, timeZone: string): number {
+	const w = wallClockInZone(instant, timeZone);
+	const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second);
+	return asUtc - Math.floor(instant / 1000) * 1000;
+}
+
+function isUsableZone(timeZone: string | undefined): timeZone is string {
+	if (!timeZone) {
+		return false;
+	}
+	try {
+		zoneFormatter(timeZone);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The instant at which the clock in `timeZone` reads `date` `time`.
+ *
+ * For scheduling only — anything shown to the user stays on the local helpers.
+ * Falls back to {@link toDateTime} when the zone is missing or unreadable, so a
+ * bad zone degrades to the previous behaviour instead of throwing.
+ *
+ * A time skipped by a DST jump resolves to the instant after the gap; a time
+ * that happens twice resolves to the first.
+ */
+export function toInstantInZone(
+	date: LocalDate,
+	time: LocalTime,
+	timeZone: string | undefined,
+): Date {
+	if (!isUsableZone(timeZone)) {
+		return toDateTime(date, time);
+	}
+	const [y, mo, d] = date.split('-').map(Number);
+	const [h, mi] = time.split(':').map(Number);
+	const naive = Date.UTC(y, mo - 1, d, h, mi);
+	const first = naive - zoneOffsetAt(naive, timeZone);
+	const second = naive - zoneOffsetAt(first, timeZone);
+	return new Date(second);
+}
+
+/** The date the clock in `timeZone` shows at `now` (see {@link toInstantInZone}). */
+export function todayInZone(now: Date, timeZone: string | undefined): LocalDate {
+	if (!isUsableZone(timeZone)) {
+		return today(now);
+	}
+	const w = wallClockInZone(now.getTime(), timeZone);
+	return `${w.year}-${pad(w.month)}-${pad(w.day)}`;
+}
+
 export function compareDate(a: LocalDate, b: LocalDate): number {
 	// Lexicographic comparison is correct for zero-padded ISO dates.
 	return a < b ? -1 : a > b ? 1 : 0;

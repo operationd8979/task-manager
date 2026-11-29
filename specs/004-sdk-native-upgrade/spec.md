@@ -1,6 +1,6 @@
 ---
 status: done
-rev: 1
+rev: 2
 ---
 # SDK and native library upgrade (round 2)
 
@@ -147,7 +147,8 @@ with a licence-tester account (002 AC-7.3).
   disappear in that session (002 AC-5.1, AC-5.3). Given the slow test card that declines,
   then after the next sync the status is not owned and Buy is offered again (002 AC-5.5).
 - AC-6.6 Given the purchase is refunded and revoked in the Play Console, when the app next
-  returns to the foreground online, then the status is not owned and ads resume (002 US-9).
+  cold-starts online after Play has the revoke, then the status is not owned and ads resume;
+  foreground returns in the session that saw the purchase keep ads off (002 US-9, FR-3).
 - AC-6.7 Given a development build, when the user taps Buy, then no store transaction is
   created and the screen says purchases are disabled in this build (002 AC-7.1).
 
@@ -241,3 +242,5 @@ a regression anywhere is found before release, not only on the paths these packa
 ## Changelog
 
 - r1 (2026-11-21): created.
+- r2 (2026-11-29): AC-6.6 now expects the revoke at the next cold start, as 002 US-9 and FR-3
+  require; it said the next foreground return, which contradicted the requirement it cites.

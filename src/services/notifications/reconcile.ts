@@ -12,7 +12,7 @@ import {
 	type ReminderRequest,
 } from '../../domain/reminder';
 import type { Task } from '../../domain/task';
-import { addDays, today, type LocalDate } from '../../lib/date';
+import { addDays, todayInZone, type LocalDate } from '../../lib/date';
 import { toNotificationRequest } from './requests';
 
 /**
@@ -28,6 +28,13 @@ export interface ReconcileInput {
 	rules: readonly RecurringRule[];
 	overrides: readonly RecurrenceOverride[];
 	now?: Date;
+	/**
+	 * The device's zone, read natively at the time of the pass. Every reminder
+	 * instant and the window's "today" are computed in it. Left out, they fall
+	 * back to the JS engine's local zone, which goes stale in a running app after
+	 * a zone change; reconciling on that would undo the SDK's re-anchoring.
+	 */
+	timeZone?: string;
 }
 
 export interface ReconcileReport {
@@ -66,7 +73,7 @@ export interface ReminderReconciler {
  */
 export function desiredReminders(input: ReconcileInput): ReminderRequest[] {
 	const now = input.now ?? new Date();
-	const from = today(now);
+	const from = todayInZone(now, input.timeZone);
 	const out: ReminderRequest[] = [];
 
 	for (const task of input.tasks) {
@@ -74,7 +81,7 @@ export function desiredReminders(input: ReconcileInput): ReminderRequest[] {
 			// A completed task keeps no pending reminder (FR-037).
 			continue;
 		}
-		const plan = notificationPlan(task);
+		const plan = notificationPlan({ ...task, timeZone: input.timeZone });
 		if (isInPast(plan.fireAt, now)) {
 			continue;
 		}
@@ -108,6 +115,7 @@ export function desiredReminders(input: ReconcileInput): ReminderRequest[] {
 				reminderOffsetMinutes: occurrence.reminderOffsetMinutes,
 				taskDate: occurrence.date,
 				startTime: occurrence.startTime,
+				timeZone: input.timeZone,
 			});
 			if (isInPast(plan.fireAt, now)) {
 				continue;

@@ -83,11 +83,11 @@ Engine phía sau là `react-native-notify-kit` (bản fork còn bảo trì của
 **Bổ sung 2026-08-30 — SDK 0.2.0**: hai thứ từng mất đi khi chuyển sang SDK đã được trả lại
 ở tầng khai báo tông, không cần bump `version` tông nào:
 
-- **Chuông lặp có giới hạn**: tông `task-reminder` khai `repeatAlert: { forMs: 15 phút }`.
-  Chuông lặp cho tới khi người dùng xử lý, hoặc tới khi hết 15 phút — và **thông báo vẫn nằm
+- **Chuông lặp có giới hạn**: tông `task-reminder` khai `repeatAlert: { forMs: 5 phút }`
+  (15 phút cho tới 2026-11-29). Chuông lặp cho tới khi người dùng xử lý, hoặc tới khi hết 5 phút — và **thông báo vẫn nằm
   lại** trong tray sau khi tắt tiếng, vì người vắng nhà vẫn phải thấy mình đã lỡ việc gì.
   Kèm theo một bước bắt buộc: `registerBackgroundNotificationHandler` ở module scope trong
-  `index.js`, nếu không thì không có gì dừng chuông khi tiến trình đã chết. Mười lăm phút là
+  `index.js`, nếu không thì không có gì dừng chuông khi tiến trình đã chết. Năm phút là
   **sàn** chứ không phải điểm cắt chính xác: mốc dừng được đặt như một thông báo bình thường
   nên thiếu quyền báo thức chính xác thì nó chạy quá giờ.
 - **Nhãn kênh**: `name`/`description` giờ thật sự tới màn hình cài đặt hệ thống, nên người

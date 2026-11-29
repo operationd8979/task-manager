@@ -225,8 +225,8 @@ describe('reconcileReminders', () => {
 
 	/**
 	 * The whole point of a bounded repeat: something has to end the sound. The
-	 * marker IS that something, so its absence would mean a phone that rings for
-	 * fifteen minutes only because nobody was there to hear it stop.
+	 * marker IS that something, so its absence would mean a phone that keeps
+	 * ringing only because nobody was there to stop it.
 	 */
 	it('bounds a ringing reminder with a stop, and leaves a silent one alone', async () => {
 		const ringing = harness();
@@ -234,9 +234,9 @@ describe('reconcileReminders', () => {
 		const stops = await ringing.stops();
 		expect(stops).toHaveLength(1);
 		expect(stops[0].targetId).toBe('task:t1');
-		// Fifteen minutes after the reminder sounds, not after the task starts.
+		// Five minutes after the reminder sounds, not after the task starts.
 		expect(stops[0].dueAt).toBe(
-			new Date('2026-08-03T08:45:00').getTime() + 15 * 60 * 1000,
+			new Date('2026-08-03T08:45:00').getTime() + 5 * 60 * 1000,
 		);
 
 		const quiet = harness();
@@ -279,6 +279,34 @@ describe('reconcileReminders', () => {
 		);
 		expect(fake.scheduled()).toEqual(['task:t1']);
 		expect((await heldEntry(fake, 'task:t1'))?.tone).toBe(TONE_SILENT);
+	});
+
+	/**
+	 * The device-zone fix (2026-11-29). A running JS engine keeps the zone the
+	 * process started in, so a reconcile on a foreground return after a zone
+	 * change used to rebuild every reminder at its OLD instant — undoing the
+	 * re-anchoring maintenance had done a moment before, until the next cold
+	 * start. The zone passed in is the device's, read natively; the instants must
+	 * follow it and not the engine's.
+	 */
+	it('computes every instant in the zone it is given, not the engine zone', async () => {
+		const fake = harness();
+		await reconcileReminders(
+			fake.service,
+			input({
+				tasks: [task({ taskDate: '2026-08-04', reminderEnabled: false })],
+				rules: [rule({ startDate: '2026-08-04', daysOfWeek: [2] })],
+				timeZone: 'Asia/Tokyo',
+			}),
+		);
+		// 09:00 in Tokyo, the task's wall-clock time, whatever zone Jest runs in.
+		expect((await heldEntry(fake, 'task:t1'))?.resolvedAt).toBe(
+			Date.UTC(2026, 7, 4, 0, 0),
+		);
+		// A series session: 07:00 Tokyo minus the 10-minute offset.
+		expect(
+			(await heldEntry(fake, 'recurring:r1:2026-08-04'))?.resolvedAt,
+		).toBe(Date.UTC(2026, 7, 3, 21, 50));
 	});
 
 	it('pre-schedules a series across the window, one session per date', async () => {

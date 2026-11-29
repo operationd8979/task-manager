@@ -1,4 +1,4 @@
-import { toDateTime, type LocalDate, type LocalTime } from '../lib/date';
+import { toInstantInZone, type LocalDate, type LocalTime } from '../lib/date';
 
 /** Reminder offsets the app supports, in minutes before the start (FR-036). */
 export const REMINDER_OFFSETS = [0, 5, 10, 15, 30, 60] as const;
@@ -79,8 +79,14 @@ export function notificationPlan(input: {
 	reminderOffsetMinutes: ReminderOffset;
 	taskDate: LocalDate;
 	startTime: LocalTime;
+	/**
+	 * The device's zone from the native reader. Without it the instant comes
+	 * from the JS engine's local zone, which a running app does not update when
+	 * the device changes zone (see `toInstantInZone`).
+	 */
+	timeZone?: string;
 }): NotificationPlan {
-	const start = toDateTime(input.taskDate, input.startTime);
+	const start = toInstantInZone(input.taskDate, input.startTime, input.timeZone);
 	if (!input.reminderEnabled) {
 		return { fireAt: start, tone: 'silent' };
 	}

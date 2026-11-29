@@ -1,6 +1,6 @@
 ---
-rev: 1
-spec_rev: 1
+rev: 2
+spec_rev: 2
 design_rev: none
 ---
 # Plan: SDK and native library upgrade (round 2)
@@ -213,8 +213,8 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
     content, and every ad step in the record's device checklist names the badge or the
     filled/collapsed state only.
 - [x] SL-5 react-native-iap 17 on a Play testing track; the final build updates the
-  baseline. AC-7.1 and AC-6.7 are not verified, by user decision; AC-6.6 fails as written
-  (pre-existing; see Notes). Covers US-6 (AC-6.1–AC-6.7), AC-7.1, FR-2 (iap), FR-8. Needs the Play Console
+  baseline. AC-7.1 and AC-6.7 are not verified, by user decision; AC-6.6 passes against
+  spec r2 (cold start; see Notes). Covers US-6 (AC-6.1–AC-6.7), AC-7.1, FR-2 (iap), FR-8. Needs the Play Console
   setup that 002 SL-6 tracks (spec A-8).
   Verify:
   - Pin `17.4.1`; run the full checks and `npm run build:apk`; then
@@ -226,7 +226,7 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
     - **(b)** Upload the final AAB and update through Play → AC-7.1, which re-runs US-2,
       including AC-2.3 with both cold starts screen-recorded.
     - **(c)** AC-6.6: refund and revoke the baseline purchase in the Play Console, then
-      foreground online → not owned and ads resume. AC-6.4: open the store flow and cancel.
+      cold start online → not owned and ads resume (spec r2; foreground returns keep ads off). AC-6.4: open the store flow and cancel.
       AC-6.1: buy on iap 17. AC-6.2: offline cold start, screen-recorded. AC-6.3: clear data,
       reopen online, then Restore. Then refund, AC-6.5 with the slow card that approves,
       refund again, and the slow card that declines.
@@ -311,7 +311,9 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
   - AC-6.5: approve → pending, then "Ads removed" in the same pid ✓; decline → pending, then
     Buy offered again after a cold start ✓ (the in-session lag is noted under AC-6.6)
   - AC-6.6: refund + revoke → 10 foreground cycles over 11 min do not bring ads back; a cold
-    start does. The same on iap 16.7.3 (SL-4), so pre-existing; follow-up ✗
+    start does. The same on iap 16.7.3 (SL-4). Against spec r2 (002 FR-3, AC-9.2: the
+    app latches owned for the process) this is the required behaviour ✓; re-run on vc 5
+    2026-11-29 with the same result
   - AC-6.7: skipped by user decision (emulator cannot reach billing; the phone would need its
     Play install swapped) — not verified
   - AC-7.1: not run, by user decision (vc 4 results stand as the reference) — not verified
@@ -335,8 +337,7 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
   - AC-3.3: "MIGRATING.md against this upgrade" covers each package: rn-notification matched
     plus the TS7006 gap; rn-payment's step was not needed; rn-ads and rn-local-db each need a
     section they lack; i18n and theme need none ✓
-  - AC-3.4: "Not verified" lists AC-1.7 (device), AC-2.4 on SDK-only, AC-4.3, AC-6.6
-    (fails), AC-6.7, AC-7.1 and the AC-7.5 baseline reproduction, each
+  - AC-3.4: "Not verified" lists AC-1.7 (device), AC-2.4 on SDK-only, AC-4.3, AC-6.7, AC-7.1 and the AC-7.5 baseline reproduction, each
     with its reason ✓
   - AC-3.5: the GMA 25.5 body text (drawn, missing from the accessibility tree; found by
     `uiautomator dump` vs screenshot in SL-4) and the foreground-resync pattern (found by
@@ -441,15 +442,19 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
   - **Done with accepted gaps (user, 2026-11-29).** The user accepted the recorded gaps and
     the spec moved to `done`:
     - AC-4.3 not verifiable;
-    - AC-6.6 fails as written, pre-existing;
+    - AC-6.6 fails as written, pre-existing (resolved by spec r2, see below; the user
+      accepted it as verified and the spec returned to `done` at r2, 2026-11-29);
     - AC-6.7 skipped;
     - AC-7.1 not run;
     - AC-7.5 classified by code equivalence, with no baseline-APK reproduction.
   - **Follow-ups outside this upgrade (FR-5):**
-    - the foreground return that does not resync payment or reminder maintenance (AC-6.6);
+    - the foreground return that does not resync payment or reminder maintenance (AC-6.6).
+      Resolved 2026-11-29: reminders fixed in the app; payment is 002 FR-3 by design;
     - the language reset on "delete all data";
     - the missing tap highlight.
 
 ## Changelog
 
 - r1 (2026-11-21): created from spec r1, no design.
+- r2 (2026-11-29): absorbed spec r2. AC-6.6 is verified at the cold start (SL-5, Notes) and
+  leaves the not-verified list; the payment half of the foreground follow-up is closed.

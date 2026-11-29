@@ -193,6 +193,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 					tasks: allTasks,
 					rules,
 					overrides,
+					timeZone: service.timeZone(),
 				});
 			} catch (error) {
 				// A reminder failure must never take down the screen that triggered it
