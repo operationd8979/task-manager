@@ -321,7 +321,7 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
     (picker value ↔ `HH:mm`, today, the lateness labels) has to move to the device zone,
     the way `toInstantInZone` did for reminders.
 
-    **Fixed in the working tree (2026-11-29), not verified on a device:**
+    **Fixed (2026-11-29, commit `ec8a0fc`), verified on the phone in vc 6:**
     - `src/lib/date.ts` gains an injectable device-zone reader
       (`setDeviceTimeZoneReader`, cached for 1 s). `index.js` installs it with
       react-native-localize's `getTimeZone` before the first render.
@@ -337,6 +337,51 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
     - Jest: 6 new tests in `date.test.ts`, 438/438 in total.
     - The emulator check was skipped by the user's decision: the APK build was blocked
       by the agent sandbox (Gradle: "Unable to establish loopback connection").
+    - **Phone, vc 6** (`1.0.6-test`, versionCode 6, from Play 13:17:33). Cold start on
+      ICT (pid 22911). The user switched to Asia/Kolkata, then a warm return in the same
+      pid at 11:49 IST:
+
+      | Check | vc 5 | vc 6 |
+      |---|---|---|
+      | "LATE" on a 04:00 task | from ICT ("9 hours") | **"7 hours"** ✓ |
+      | New task's default start | 14:00 | **12:00** ✓ |
+      | Picker opens at | 10:30 for "12:00" | **12:00 PM** ✓ |
+      | Pick 1:00 PM | stored 14:30 | **stored 13:00** ✓ |
+      | TZ7's alarm | — | **13:00 IST** (`1795937400000`) ✓ |
+      | TZ6 re-anchored | ✓ | **14:30 IST** ✓ |
+
+  - **New, found on the way back to ICT: one past re-anchor blocked every later
+    reconcile.**
+    - The user switched back to Asia/Ho_Chi_Minh at 13:20 ICT. Neither alarm moved, not
+      on two warm returns (pid 22911) and not on a cold start (pid 26631).
+    - TZ6 stayed at 16:00 ICT (should be 14:30). TZ7 stayed at 14:30 ICT, although its
+      13:00 had passed and it should have been dropped. The screen read the zone
+      correctly ("9 hours LATE", TZ7 "22 minutes LATE").
+    - **Cause, by reading:**
+      - Re-anchoring keeps the wall-clock reading, so TZ7 moves to 13:00 ICT, 20 minutes
+        in the past. rn-notification's re-anchor step writes it with
+        `timestamp: resolvedAt` and has no past check or per-entry `catch`.
+      - The maintenance cycle (`maintenance/cycle.ts`) has no `catch` either, so one
+        failed write fails the whole run on every trigger. Entries after TZ7 (TZ6) are
+        never rewritten.
+      - The app awaited `runMaintenance()` and `reconcileReminders` in one `try`, so
+        each failed run also skipped the reconcile, including on a cold start.
+      - That the write throws on a past timestamp is inferred: release builds do not
+        log it, and the persistence across a cold start is the evidence.
+    - Pre-existing. vc 5 and earlier have the same code path; it only needs a zone
+      change that moves a pending wall-clock entry into the past.
+    - **App fix (uncommitted):**
+      - `src/services/notifications/sync.ts` (`syncReminders`): maintenance failures are
+        reported (`reminder.maintenance`, with the SDK's code) and the reconcile runs
+        anyway. The reconcile drops the past entry and rebuilds the rest in the device
+        zone, so the next maintenance run has nothing left to re-anchor.
+      - `ReminderProvider` uses it.
+      - 5 tests, one mutation-checked; 443/443 in total.
+      - Not yet verified on a device.
+    - **Finding for rn-notification:** a re-anchor whose new instant is past the tolerance
+      should not fail the cycle. Options: skip and report it (`MOMENT_IN_PAST`), and
+      catch per entry so one entry cannot block the others. Also worth a
+      per-step `catch` in `MaintenanceRegistry`.
   - **Alarm sound stops after 5 minutes (FR-035b, changed from 15 on 2026-11-29).**
     `REPEAT_ALERT_MS` in `tones.ts`.
     - Emulator: posted `INSISTENT` at 03:00, re-posted `ONLY_ALERT_ONCE` at 03:05:00.07.
