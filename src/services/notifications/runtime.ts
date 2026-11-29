@@ -1,5 +1,18 @@
 import { Platform } from 'react-native';
 import {
+	DIAGNOSTIC_CODES,
+	isNonFailure,
+	type DiagnosticCode,
+	type DiagnosticEvent,
+	type EventSink,
+	type MaintenanceResult,
+	type NotificationRequest,
+	type PermissionState,
+	type PlatformInfo,
+	type ReconcileResult,
+	type StateSnapshot,
+} from '@chipmobilesdk/rn-notification';
+import {
 	createChannels,
 	createInteractions,
 	createMmkvStore,
@@ -11,21 +24,10 @@ import {
 	createSnapshot,
 	createToneResolver,
 	createVerifyStep,
-	DIAGNOSTIC_CODES,
 	initialize,
-	isNonFailure,
-	type DiagnosticCode,
-	type DiagnosticEvent,
-	type EventSink,
 	type Interactions,
-	type MaintenanceResult,
-	type NotificationRequest,
-	type PermissionState,
 	type Permissions,
-	type PlatformInfo,
-	type ReconcileResult,
-	type StateSnapshot,
-} from '@chipmobilesdk/rn-notification';
+} from '@chipmobilesdk/rn-notification/advanced';
 
 import { notificationEngine } from './engine';
 import { LEGACY_CHANNEL_IDS, REMINDER_DOMAIN, reminderTones } from './tones';
@@ -67,6 +69,14 @@ export interface ReminderNotifications {
 	applyToneLabels(): Promise<void>;
 	/** The readable answer to "why didn't it arrive". Diagnostics only. */
 	captureSnapshot(): Promise<StateSnapshot>;
+	/**
+	 * The device's IANA zone, read natively on every call. Reminder instants
+	 * must be computed in this, not in the JS engine's local zone: the engine
+	 * keeps the zone the process started in, so a reconcile on a foreground
+	 * return after a zone change would rebuild every reminder at its old instant
+	 * and undo the re-anchoring maintenance had just done.
+	 */
+	timeZone(): string;
 }
 
 /**
@@ -264,6 +274,8 @@ async function build(): Promise<ReminderNotifications> {
 		},
 
 		captureSnapshot: () => snapshot.capture(),
+
+		timeZone,
 	};
 }
 

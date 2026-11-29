@@ -14,12 +14,12 @@ import { useLocale } from '@chipmobilesdk/rn-i18n';
 import { DataError } from '../../services/db/errors';
 import { createRecurrenceRepository } from '../../services/db/recurrenceRepository';
 import { createTaskRepository } from '../../services/db/taskRepository';
-import { reconcileReminders } from '../../services/notifications/reconcile';
 import { decodeTarget } from '../../services/notifications/routing';
 import {
 	getNotifications,
 	setNotificationDiagnosticSink,
 } from '../../services/notifications/runtime';
+import { syncReminders } from '../../services/notifications/sync';
 import {
 	toDisplayPermission,
 	toExactAlarmState,
@@ -48,6 +48,18 @@ export interface ReminderContextValue {
 }
 
 const ReminderContext = createContext<ReminderContextValue | null>(null);
+
+/**
+ * A code for the error log: the data layer's, the SDK's (`NotificationError`
+ * carries one, such as `MOMENT_IN_PAST`), or UNKNOWN. Never a message (FR-055b).
+ */
+function errorCode(error: unknown): string {
+	if (error instanceof DataError) {
+		return error.code;
+	}
+	const code = (error as { code?: unknown } | null)?.code;
+	return typeof code === 'string' ? code : 'UNKNOWN';
+}
 
 /**
  * Owns the reminder schedule.
@@ -177,28 +189,29 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 			try {
 				const service = await getNotifications();
 				await readPermissions();
-				// Additive only — window refresh, re-anchoring after a time-zone
-				// change, and a pending-set check. It can never cancel a reminder.
-				await service.runMaintenance();
-
-				const [allTasks, rules, overrides] = await Promise.all([
-					tasks.listAll(),
-					recurrence.listAllRules(),
-					recurrence.listAllOverrides(),
-				]);
-				if (cancelled) {
-					return;
-				}
-				await reconcileReminders(service, {
-					tasks: allTasks,
-					rules,
-					overrides,
+				// Maintenance (additive: window refresh, re-anchoring after a zone
+				// change, a pending-set check) and then the reconcile. A failed
+				// maintenance run is reported and never costs the reconcile; see
+				// `syncReminders`.
+				await syncReminders({
+					service,
+					load: async () => {
+						const [allTasks, rules, overrides] = await Promise.all([
+							tasks.listAll(),
+							recurrence.listAllRules(),
+							recurrence.listAllOverrides(),
+						]);
+						return { tasks: allTasks, rules, overrides };
+					},
+					report: ({ error, operation }) =>
+						errorLog.report({ code: errorCode(error), operation }),
+					isCancelled: () => cancelled,
 				});
 			} catch (error) {
 				// A reminder failure must never take down the screen that triggered it
 				// (FR-044). It is recorded and the app carries on.
 				errorLog.report({
-					code: error instanceof DataError ? error.code : 'UNKNOWN',
+					code: errorCode(error),
 					operation: 'reminder.reconcile',
 				});
 			} finally {

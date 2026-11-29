@@ -19,9 +19,9 @@ describe('reminder tones', () => {
 		expect(() => validateToneDeclarations(reminderTones())).not.toThrow();
 	});
 
-	it('rings repeatedly, bounded to fifteen minutes', () => {
+	it('rings repeatedly, bounded to five minutes', () => {
 		const alert = toneById(TONE_ALERT);
-		expect(alert?.repeatAlert?.forMs).toBe(15 * 60 * 1000);
+		expect(alert?.repeatAlert?.forMs).toBe(5 * 60 * 1000);
 		expect(alert?.repeatAlert?.forMs).toBeGreaterThanOrEqual(
 			REPEAT_ALERT_BOUNDS.minMs,
 		);

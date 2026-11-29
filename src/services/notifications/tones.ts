@@ -27,6 +27,9 @@ export const REMINDER_DOMAIN = 'task-manager';
 export const TONE_ALERT = 'task-reminder';
 export const TONE_SILENT = 'task-notice';
 
+/** How long the alert tone keeps ringing unhandled before it stops itself (FR-035b). */
+export const REPEAT_ALERT_MS = 5 * 60 * 1000;
+
 /**
  * The two tones the app has.
  *
@@ -71,14 +74,16 @@ export function reminderTones(): readonly ToneDeclaration[] {
 			 * when this window elapses — and the notification itself STAYS either way,
 			 * so someone who was out still sees what they missed.
 			 *
-			 * Fifteen minutes is the floor of what is useful, not a promise: the entry
-			 * that ends the alert is scheduled like any other notification, so without
-			 * the exact-alarm grant it overruns rather than cuts off on time.
+			 * Five minutes (FR-035b): long enough to be heard across a room, short
+			 * enough that a phone left on a desk does not ring for a quarter of an
+			 * hour. The entry that ends the alert is scheduled like any other
+			 * notification, so without the exact-alarm grant it overruns rather than
+			 * cuts off on time.
 			 *
 			 * Android only. iOS has no looping API at all and reports the refusal
 			 * through `repeatUnavailable`; the notification still sounds once.
 			 */
-			repeatAlert: { forMs: 15 * 60 * 1000 },
+			repeatAlert: { forMs: REPEAT_ALERT_MS },
 			// Asks the platform to treat this as a time-critical alert rather than a
 			// message. On iOS this needs the app's own Time Sensitive Notifications
 			// capability, which it does not have — it degrades to `active`.
