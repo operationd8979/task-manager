@@ -7,10 +7,9 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Text } from '../../../components/Text';
 import {
-	parseLocalDate,
+	dateAt,
+	timeAt,
 	toDateTime,
-	toLocalDate,
-	toLocalTime,
 	type LocalDate,
 	type LocalTime,
 } from '../../../lib/date';
@@ -46,9 +45,14 @@ export function DateTimeField(props: DateTimeFieldProps) {
 	const [open, setOpen] = useState(false);
 	const { theme } = useUnistyles();
 
+	// The native dialog shows and returns instants on the DEVICE's clock, so both
+	// directions go through the device zone. A warm JS engine can still be on the
+	// zone the process started in; converting through it shifted every pick by
+	// the gap between the two (13:00 picked, 14:30 stored). The date opens at
+	// noon so no zone offset can push it onto a neighbouring day.
 	const current =
 		props.mode === 'date'
-			? parseLocalDate(props.value)
+			? toDateTime(props.value, '12:00')
 			: toDateTime(props.date, props.value);
 
 	const display = props.mode === 'date' ? props.value : props.value;
@@ -62,9 +66,9 @@ export function DateTimeField(props: DateTimeFieldProps) {
 			return;
 		}
 		if (props.mode === 'date') {
-			props.onChange(toLocalDate(picked));
+			props.onChange(dateAt(picked));
 		} else {
-			props.onChange(toLocalTime(picked));
+			props.onChange(timeAt(picked));
 		}
 	};
 

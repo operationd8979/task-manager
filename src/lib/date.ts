@@ -51,8 +51,14 @@ export function toLocalTime(value: Date): LocalTime {
 	return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
 }
 
+/**
+ * Today's date on the device's clock.
+ *
+ * Follows the device zone (see {@link setDeviceTimeZoneReader}), so a warm
+ * process still knows what day it is after the user changes time zone.
+ */
 export function today(now: Date = new Date()): LocalDate {
-	return toLocalDate(now);
+	return dateAt(now);
 }
 
 export function addDays(date: LocalDate, days: number): LocalDate {
@@ -86,8 +92,19 @@ export function timeFromMinutes(minutes: number): LocalTime {
 	return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
 }
 
-/** Combines a local date and time into an absolute instant for scheduling. */
+/**
+ * The instant at which the device's clock reads `date` `time`.
+ *
+ * Follows the device zone (see {@link setDeviceTimeZoneReader}): lateness,
+ * countdowns and the picker's starting value all compare this against the real
+ * "now", so it has to agree with the clock the user is looking at.
+ */
 export function toDateTime(date: LocalDate, time: LocalTime): Date {
+	return toInstantInZone(date, time, deviceZone());
+}
+
+/** The same, in the JS engine's own zone: the fallback when the device zone is unknown. */
+function engineDateTime(date: LocalDate, time: LocalTime): Date {
 	const d = parseLocalDate(date);
 	const [h, m] = time.split(':').map(Number);
 	d.setHours(h, m, 0, 0);
@@ -150,6 +167,49 @@ function zoneOffsetAt(instant: number, timeZone: string): number {
 	return asUtc - Math.floor(instant / 1000) * 1000;
 }
 
+/**
+ * Where the device's IANA zone comes from.
+ *
+ * Injected rather than imported so this file stays free of native modules:
+ * `index.js` installs the platform reader, and tests either install a fixed zone
+ * or leave none, which falls back to the engine's zone (the pre-2026-11-29
+ * behaviour).
+ */
+let zoneReader: (() => string | undefined) | null = null;
+let cachedZone: { value: string | undefined; at: number } | null = null;
+/**
+ * A zone change is rare and the reader is a native call, while `toDateTime` runs
+ * per row on every clock tick — so one read serves this long.
+ */
+const ZONE_CACHE_MS = 1000;
+
+export function setDeviceTimeZoneReader(
+	reader: (() => string | undefined) | null,
+): void {
+	zoneReader = reader;
+	cachedZone = null;
+}
+
+/** The device zone, or undefined when no reader is installed or it fails. */
+export function deviceZone(): string | undefined {
+	if (zoneReader === null) {
+		return undefined;
+	}
+	const now = Date.now();
+	if (cachedZone !== null && now - cachedZone.at < ZONE_CACHE_MS) {
+		return cachedZone.value;
+	}
+	let value: string | undefined;
+	try {
+		const read = zoneReader();
+		value = isUsableZone(read) ? read : undefined;
+	} catch {
+		value = undefined;
+	}
+	cachedZone = { value, at: now };
+	return value;
+}
+
 function isUsableZone(timeZone: string | undefined): timeZone is string {
 	if (!timeZone) {
 		return false;
@@ -165,8 +225,7 @@ function isUsableZone(timeZone: string | undefined): timeZone is string {
 /**
  * The instant at which the clock in `timeZone` reads `date` `time`.
  *
- * For scheduling only — anything shown to the user stays on the local helpers.
- * Falls back to {@link toDateTime} when the zone is missing or unreadable, so a
+ * Falls back to the engine's zone when `timeZone` is missing or unreadable, so a
  * bad zone degrades to the previous behaviour instead of throwing.
  *
  * A time skipped by a DST jump resolves to the instant after the gap; a time
@@ -178,7 +237,7 @@ export function toInstantInZone(
 	timeZone: string | undefined,
 ): Date {
 	if (!isUsableZone(timeZone)) {
-		return toDateTime(date, time);
+		return engineDateTime(date, time);
 	}
 	const [y, mo, d] = date.split('-').map(Number);
 	const [h, mi] = time.split(':').map(Number);
@@ -191,10 +250,31 @@ export function toInstantInZone(
 /** The date the clock in `timeZone` shows at `now` (see {@link toInstantInZone}). */
 export function todayInZone(now: Date, timeZone: string | undefined): LocalDate {
 	if (!isUsableZone(timeZone)) {
-		return today(now);
+		return toLocalDate(now);
 	}
 	const w = wallClockInZone(now.getTime(), timeZone);
 	return `${w.year}-${pad(w.month)}-${pad(w.day)}`;
+}
+
+/**
+ * The date the device's clock shows at `instant`.
+ *
+ * For reading a real instant: now, or a value the OS picker hands back. Not for
+ * calendar arithmetic on a `parseLocalDate` result, which belongs with
+ * {@link toLocalDate} so both ends stay in one zone.
+ */
+export function dateAt(instant: Date): LocalDate {
+	return todayInZone(instant, deviceZone());
+}
+
+/** The wall-clock time the device shows at `instant` (see {@link dateAt}). */
+export function timeAt(instant: Date): LocalTime {
+	const zone = deviceZone();
+	if (zone === undefined) {
+		return toLocalTime(instant);
+	}
+	const w = wallClockInZone(instant.getTime(), zone);
+	return `${pad(w.hour)}:${pad(w.minute)}`;
 }
 
 export function compareDate(a: LocalDate, b: LocalDate): number {
@@ -218,7 +298,7 @@ export function compareTime(a: LocalTime, b: LocalTime): number {
  * time twenty-three hours in the past — the opposite of "next".
  */
 export function nextWholeHour(now: Date = new Date()): LocalTime {
-	const next = (now.getHours() + 1) * 60;
+	const next = (Math.floor(minutesOf(timeAt(now)) / 60) + 1) * 60;
 	return timeFromMinutes(Math.min(next, MINUTES_PER_DAY - 60));
 }
 

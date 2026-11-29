@@ -309,7 +309,7 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
         Before reopening, the alarm kept its instant (shown as 16:00 ICT). On a foreground
         return, same pid, it became `1795937400000` = **14:30 ICT**. It was unchanged 15 s
         later, so reconcile no longer undoes the re-anchor.
-  - **Same cause, still open: the task form's time picker and "now".** In that warm
+  - **Same cause, in the screens: the task form's time picker and "now".** In that warm
     process with the device on IST:
     - The form's default start (12:00) was rounded from ICT.
     - The native picker opened at 10:30 for a field reading 12:00.
@@ -319,7 +319,24 @@ Coverage of the P1 stories of 001–003 on the final build, from SL-5 and this p
     
     A cold start clears all of it. Any `Date` local getter or constructor in the UI
     (picker value ↔ `HH:mm`, today, the lateness labels) has to move to the device zone,
-    the way `toInstantInZone` did for reminders. Not fixed here.
+    the way `toInstantInZone` did for reminders.
+
+    **Fixed in the working tree (2026-11-29), not verified on a device:**
+    - `src/lib/date.ts` gains an injectable device-zone reader
+      (`setDeviceTimeZoneReader`, cached for 1 s). `index.js` installs it with
+      react-native-localize's `getTimeZone` before the first render.
+    - `today`, `nextWholeHour` and `toDateTime` now convert through the device zone, so
+      "today", the default start and the overdue/countdown labels follow it. New helpers
+      `dateAt` / `timeAt` read a real instant.
+    - `DateTimeField` opens and reads the OS picker through them. The date mode opens at
+      noon.
+    - `notificationPlan` defaults to the reader too, which covers the form's
+      "notification in the past" warning.
+    - Calendar arithmetic (`parseLocalDate` ↔ `toLocalDate`) is unchanged, since both
+      ends stay in one zone.
+    - Jest: 6 new tests in `date.test.ts`, 438/438 in total.
+    - The emulator check was skipped by the user's decision: the APK build was blocked
+      by the agent sandbox (Gradle: "Unable to establish loopback connection").
   - **Alarm sound stops after 5 minutes (FR-035b, changed from 15 on 2026-11-29).**
     `REPEAT_ALERT_MS` in `tones.ts`.
     - Emulator: posted `INSISTENT` at 03:00, re-posted `ONLY_ALERT_ONCE` at 03:05:00.07.
