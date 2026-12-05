@@ -54,7 +54,13 @@ export interface ReminderNotifications {
 	): Promise<ReconcileResult>;
 	/**
 	 * Window refresh, re-anchoring, pending-set verification, permission re-read.
-	 * Additive only: it can never cancel a reminder reconciliation created.
+	 *
+	 * Additive with one exception, from rn-notification 0.11.0: a pending
+	 * wall-clock entry whose moment is more than 60s behind the device clock is
+	 * cancelled, whoever scheduled it, and no catch-up notification is
+	 * delivered. Nothing else reconciliation created can be cancelled here.
+	 * Whether a swept reminder comes back is for the desired set to decide, so
+	 * the caller reconciles after this.
 	 */
 	runMaintenance(): Promise<MaintenanceResult | undefined>;
 	/**
@@ -210,6 +216,11 @@ async function build(): Promise<ReminderNotifications> {
 			timeZone,
 			resolveTone,
 			canScheduleExactly,
+			// The package's default, written out because this is the knob that
+			// decides whether a passed reminder is swept. `MIGRATING.md` documents
+			// `cancelPastEntries` on `createNotifications`, which this app never
+			// calls, so that flag is inert here and this is the one that is not.
+			cancelPast: true,
 			emit,
 		}),
 	);

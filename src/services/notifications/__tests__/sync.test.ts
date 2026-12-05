@@ -1,4 +1,8 @@
-import type { NotificationRequest, ReconcileResult } from '@chipmobilesdk/rn-notification';
+import type {
+	MaintenanceResult,
+	NotificationRequest,
+	ReconcileResult,
+} from '@chipmobilesdk/rn-notification';
 
 import type { Task } from '../../../domain/task';
 import { syncReminders, type ReminderSyncService } from '../sync';
@@ -21,6 +25,16 @@ const task = (over: Partial<Task> = {}): Task => ({
 	reminderOffsetMinutes: 15,
 	...over,
 });
+
+/**
+ * Only the fields a case below names. `Pick` first so a renamed field fails the
+ * type check instead of quietly making the assertion meaningless; the widening
+ * cast is the same one `EMPTY_RESULT` uses, because the app never builds one of
+ * these for real — it only ever receives one (spec A-3).
+ */
+const maintenanceResult = (
+	over: Pick<MaintenanceResult, 'pastCancelled' | 'needsRepair'>,
+): MaintenanceResult => over as unknown as MaintenanceResult;
 
 const EMPTY_RESULT = {
 	created: [],
@@ -110,6 +124,44 @@ describe('syncReminders', () => {
 
 		expect(result).toBeUndefined();
 		expect(fake.calls).toEqual(['maintenance']);
+	});
+
+	/**
+	 * rn-notification 0.11.0: a wall-clock entry whose moment has passed is
+	 * cancelled by maintenance rather than failing the cycle. The pass must carry
+	 * on exactly as before — the swept entry is gone from the device, and only
+	 * the reconcile that follows decides what the data implies (spec AC-2.4).
+	 */
+	it('still reconciles from the data when maintenance swept a passed entry', async () => {
+		const fake = fakeService(async () =>
+			maintenanceResult({ pastCancelled: 1, needsRepair: [] }),
+		);
+		const report = jest.fn();
+
+		await syncReminders({ service: fake.service, load: async () => data, report });
+
+		expect(fake.calls).toEqual(['maintenance', 'reconcile']);
+		// The desired set is rebuilt whole from the app's data, sweep or no sweep.
+		expect(fake.desiredSets[0].map(r => r.id)).toEqual(['task:t1']);
+		expect(report).not.toHaveBeenCalled();
+	});
+
+	/**
+	 * An entry maintenance could not cancel arrives in `needsRepair`. The app
+	 * does not read it (spec FR-4): the reconcile below is what repairs it, and
+	 * it runs unconditionally on the same pass (spec AC-4.4).
+	 */
+	it('reconciles on the same pass when maintenance reported an entry to repair', async () => {
+		const fake = fakeService(async () =>
+			maintenanceResult({ pastCancelled: 0, needsRepair: ['task:t1'] }),
+		);
+		const report = jest.fn();
+
+		await syncReminders({ service: fake.service, load: async () => data, report });
+
+		expect(fake.calls).toEqual(['maintenance', 'reconcile']);
+		expect(fake.desiredSets[0].map(r => r.id)).toEqual(['task:t1']);
+		expect(report).not.toHaveBeenCalled();
 	});
 
 	it('lets a failed data read reach the caller', async () => {
