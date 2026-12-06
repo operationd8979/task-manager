@@ -1,8 +1,8 @@
 import { Appearance } from 'react-native';
+import { UnistylesRuntime } from 'react-native-unistyles';
 import { applyThemeMode } from '@chipmobilesdk/rn-theme';
 
 import type { DisplayMode } from '../domain/settings';
-import NightMode from './native/NativeNightMode';
 
 /** The OS's own vocabulary: a fixed scheme, or none to follow the system. */
 export type OsColorScheme = 'light' | 'dark' | 'unspecified';
@@ -33,8 +33,8 @@ export function themeFor(
 
 /**
  * Where the choice is kept for what Android draws before JavaScript runs: the
- * launch screen and the activity's first frame (specs/006 US-2). Absent on iOS
- * and under Jest.
+ * launch screen and the activity's first frame (specs/006 US-2). Since
+ * rn-theme 1.4.0 that is `applyThemeMode` itself (`nativeChoice` below).
  */
 export interface NativeNightModeApi {
 	persist(mode: DisplayMode): void;
@@ -72,6 +72,26 @@ export function createDisplayModeApplier(
 }
 
 /**
+ * Records the choice through rn-theme, which keeps it natively for the next
+ * cold start (rn-theme 1.4.0, its spec 017). Tự động is recorded as `system`,
+ * so the launch screen follows the phone again.
+ */
+export const nativeChoice: NativeNightModeApi = {
+	persist: mode => applyThemeMode(mode === 'auto' ? 'system' : mode),
+};
+
+/**
+ * The in-memory theme switch only. Not `applyThemeMode`: since 1.4.0 that also
+ * records the mode natively, so following the phone through it would pin Tự
+ * động to whichever scheme the phone had at the time. Adaptive themes go off
+ * first, as `applyThemeMode` does, or the next OS change would override this.
+ */
+export function setAppTheme(theme: 'light' | 'dark'): void {
+	UnistylesRuntime.setAdaptiveThemes(false);
+	UnistylesRuntime.setTheme(theme);
+}
+
+/**
  * Applies the Hiển thị preference to the app AND to everything the OS draws
  * for it.
  *
@@ -95,6 +115,6 @@ export function createDisplayModeApplier(
  */
 export const applyDisplayMode = createDisplayModeApplier(
 	Appearance,
-	applyThemeMode,
-	NightMode,
+	setAppTheme,
+	nativeChoice,
 );
