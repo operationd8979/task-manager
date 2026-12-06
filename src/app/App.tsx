@@ -8,6 +8,10 @@ import { I18nProvider } from '@chipmobilesdk/rn-i18n';
 import { layout } from '@chipmobilesdk/rn-theme';
 
 import { ErrorState } from '../components/ErrorState';
+import {
+	HiddenWhileSheetOpen,
+	SheetPresenceProvider,
+} from '../components/SheetPresence';
 import { RemoveAdsSheetHost } from '../features/monetization';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import { i18n } from '../i18n';
@@ -202,15 +206,22 @@ export default function App() {
                         initialize in effects, after the first frame (FR-21). */}
 										<MonetizationProvider>
 											<BottomSheetModalProvider>
-												<ThemedNavigationContainer>
-													{/* Above the navigator on purpose — see UndoProvider. */}
-													<UndoProvider>
-														<RootStack />
-														{/* Below the sheet provider, over any screen (specs/002
-                                plan D-4). */}
-														<RemoveAdsSheetHost />
-													</UndoProvider>
-												</ThemedNavigationContainer>
+												<SheetPresenceProvider>
+													<ThemedNavigationContainer>
+														{/* Above the navigator on purpose — see UndoProvider. */}
+														<UndoProvider>
+															{/* Sheets render in the library's portal, beside
+                                  this: a screen reader must not reach the
+                                  screens behind an open one (specs/006). */}
+															<HiddenWhileSheetOpen>
+																<RootStack />
+															</HiddenWhileSheetOpen>
+															{/* Below the sheet provider, over any screen (specs/002
+                                  plan D-4). */}
+															<RemoveAdsSheetHost />
+														</UndoProvider>
+													</ThemedNavigationContainer>
+												</SheetPresenceProvider>
 											</BottomSheetModalProvider>
 										</MonetizationProvider>
 									</ReminderProvider>

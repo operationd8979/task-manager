@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The date and time picker dialogs' window. It replaces AppCompat's
+  abc_dialog_material_background, whose fill is a hard-coded white that only
+  AppCompat's OWN dialogs tint: the platform pickers kept it in dark mode too,
+  under white day numbers (specs/006). Same 16dp inset as AppCompat's; square
+  corners like every other corner in the app.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="16dp"
+    android:insetTop="16dp"
+    android:insetRight="16dp"
+    android:insetBottom="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/app_dialog_surface" />
+    </shape>
+</inset>

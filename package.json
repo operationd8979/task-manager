@@ -73,5 +73,13 @@
 	},
 	"engines": {
 		"node": ">= 22.11.0"
+	},
+	"codegenConfig": {
+		"name": "TaskManagerSpecs",
+		"type": "modules",
+		"jsSrcsDir": "src/theme/native",
+		"android": {
+			"javaPackageName": "com.taskmanager.specs"
+		}
 	}
 }

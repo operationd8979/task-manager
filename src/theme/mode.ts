@@ -2,6 +2,7 @@ import { Appearance } from 'react-native';
 import { applyThemeMode } from '@chipmobilesdk/rn-theme';
 
 import type { DisplayMode } from '../domain/settings';
+import NightMode from './native/NativeNightMode';
 
 /** The OS's own vocabulary: a fixed scheme, or none to follow the system. */
 export type OsColorScheme = 'light' | 'dark' | 'unspecified';
@@ -31,12 +32,22 @@ export function themeFor(
 }
 
 /**
+ * Where the choice is kept for what Android draws before JavaScript runs: the
+ * launch screen and the activity's first frame (specs/006 US-2). Absent on iOS
+ * and under Jest.
+ */
+export interface NativeNightModeApi {
+	persist(mode: DisplayMode): void;
+}
+
+/**
  * Builds `applyDisplayMode`; the dependencies are parameters only so tests can
  * hand in fakes.
  */
 export function createDisplayModeApplier(
 	appearance: AppearanceApi,
 	setTheme: (theme: 'light' | 'dark') => void,
+	native: NativeNightModeApi | null = null,
 ): (mode: DisplayMode) => void {
 	let followingSystem: { remove(): void } | null = null;
 
@@ -44,6 +55,9 @@ export function createDisplayModeApplier(
 		followingSystem?.remove();
 		followingSystem = null;
 
+		// Before the in-memory switch: on Android 12+ this also lifts or sets the
+		// system's per-app night mode, which is what "Tự động" then reads back.
+		native?.persist(mode);
 		appearance.setColorScheme(toOsColorScheme(mode));
 
 		if (mode !== 'auto') {
@@ -82,4 +96,5 @@ export function createDisplayModeApplier(
 export const applyDisplayMode = createDisplayModeApplier(
 	Appearance,
 	applyThemeMode,
+	NightMode,
 );

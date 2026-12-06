@@ -21,13 +21,20 @@
     <!--
       DayNight, so it follows the activity's night mode — which follows the
       app's Hiển thị setting (src/theme/mode.ts). The accent marks the header,
-      the selected day or hour and the buttons; the dialog sits on the same
-      raised surface as the app's inputs; and its corners are square like every
-      other corner in the app.
+      the selected day or hour and the buttons, and the corners are square like
+      every other corner in the app.
+
+      The body is painted by android:windowBackground, NOT by
+      colorBackgroundFloating: the parent's window background is AppCompat's
+      white shape, which these platform dialogs never tint, so without our own
+      the dark picker drew white day numbers on white (specs/006). The two
+      colorBackgroundFloating items keep anything nested inside on the same
+      colour.
     -->
     <style name="AppPickerDialog" parent="Theme.AppCompat.DayNight.Dialog">
         <item name="colorAccent">@color/app_accent</item>
         <item name="android:colorAccent">@color/app_accent</item>
+        <item name="android:windowBackground">@drawable/picker_dialog_background</item>
         <item name="colorBackgroundFloating">@color/app_dialog_surface</item>
         <item name="android:colorBackgroundFloating">@color/app_dialog_surface</item>
         <item name="dialogCornerRadius">0dp</item>

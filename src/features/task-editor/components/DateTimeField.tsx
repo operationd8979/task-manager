@@ -92,6 +92,9 @@ export function DateTimeField(props: DateTimeFieldProps) {
 					value={current}
 					mode={props.mode}
 					onChange={handleChange}
+					// Every time in the app is 24-hour (lib/date.ts); a 12-hour dial
+					// opened 22:00 as "10 PM" (specs/006 AC-1.5).
+					is24Hour
 					// iOS only. The Android dialogs take theirs from the native theme
 					// (android/app/src/main/res/values/styles.xml, AppPickerDialog);
 					// light/dark on both follows Hiển thị (theme/mode.ts).
