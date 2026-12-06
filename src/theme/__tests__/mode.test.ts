@@ -56,6 +56,37 @@ describe('display mode', () => {
 		expect(setTheme).toHaveBeenCalledTimes(1);
 	});
 
+	it('keeps every choice natively, before the activity switches', () => {
+		const os = fakeAppearance('light');
+		const calls: string[] = [];
+		(os.api.setColorScheme as jest.Mock).mockImplementation(scheme =>
+			calls.push(`activity:${scheme}`),
+		);
+		const native = { persist: jest.fn(mode => calls.push(`native:${mode}`)) };
+		const apply = createDisplayModeApplier(os.api, jest.fn(), native);
+
+		apply('dark');
+		apply('auto');
+		apply('light');
+
+		expect(calls).toEqual([
+			'native:dark',
+			'activity:dark',
+			'native:auto',
+			'activity:unspecified',
+			'native:light',
+			'activity:light',
+		]);
+	});
+
+	it('still applies the mode where there is no native module (iOS, Jest)', () => {
+		const os = fakeAppearance('dark');
+		const setTheme = jest.fn();
+		createDisplayModeApplier(os.api, setTheme, null)('dark');
+		expect(os.api.setColorScheme).toHaveBeenCalledWith('dark');
+		expect(setTheme).toHaveBeenCalledWith('dark');
+	});
+
 	it('follows the system on Tự động, including later changes', () => {
 		const os = fakeAppearance('dark');
 		const setTheme = jest.fn();

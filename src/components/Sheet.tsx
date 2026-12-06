@@ -25,6 +25,7 @@ import { layout, presets } from '@chipmobilesdk/rn-theme';
 import { useRevealFocusedField } from '../hooks/useRevealFocusedField';
 import { useT } from '../i18n/useT';
 import { BAR_HEIGHT } from '../theme/tokens';
+import { useSheetPresence } from './SheetPresence';
 import { Text } from './Text';
 
 /** Minimum gap to the screen edge, so the timeline stays visible behind. */
@@ -158,6 +159,10 @@ export function Sheet({
 			removed.current = true;
 		};
 	}, []);
+
+	/** While this sheet is up, the screen behind it is hidden from a screen reader. */
+	const registerPresence = useSheetPresence();
+	useEffect(() => registerPresence?.(), [registerPresence]);
 
 	/**
 	 * `onDismiss` answers two different questions with one callback: "the user

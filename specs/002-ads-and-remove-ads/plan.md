@@ -1,5 +1,5 @@
 ---
-rev: 9
+rev: 10
 spec_rev: 4
 design_rev: 1
 ---
@@ -692,6 +692,21 @@ and owned states. The build environment is chosen when the bundle is built. All 
   FR-21 (startup, size and the 5,000-task perf check), FR-20 (final sweep), and on a device
   AC-4.1, AC-4.5, AC-4.6, AC-7.1 and AC-2.8 (offline). The owner's account steps are tracked
   in the release checklist doc (see Notes).
+  **Status on 2026-12-05** (specs/006 AC-5.2), from the release checklist doc (all 42 ticked
+  items) and `specs/004-sdk-native-upgrade/upgrade-record.md`:
+  - Done outside the repo: Play Console app, payments profile, internal testing with Play
+    App Signing, `remove_ads` active, licence testing (by 18/10); AdMob account, app, the two
+    ad units, the European regulations message and the phone as a test device (by 18/10);
+    privacy policy and `app-ads.txt` on GitHub Pages, both 200 (18/10). On the S25 Ultra on
+    25/10: A1, B1–B4, C1, C2, C4 and D1 passed. In 004 (vc 4, Play internal testing): buy,
+    pending → approve, pending → decline, restore, cancel and clear-data passed again.
+  - Still open, owned by the owner: store listing and App content, the closed test (12
+    testers × 14 days), production, AdMob "link to app store" and Ready; C3, A2, A3 and D2 on
+    a Play-installed build. The owner's plan (2026-12-05): once the SDK is stable, pin the
+    stable versions, finish the app, run the closed test, then publish.
+  - The 5,000-task SC-004/SC-006 check moves to specs/006 (AC-4.3), whose record holds the
+    result. The cold-start delta (before vs after ads) is retired: a before-ads build cannot
+    be installed beside the Play-signed one without wiping its data, so there is no baseline.
   Verify:
   - FR-24 r2 gates: the policy is entered in Play Console and opened by the in-app entry;
     target audience 18+; the AdMob European regulations message is published and shows on
@@ -998,3 +1013,6 @@ and owned states. The build environment is chosen when the bundle is built. All 
   with `@chipmobilesdk/rn-payment` 0.3.0 (wrong `react-native-iap` 16.7 request key, outcome
   read from an always-empty resolved value); fixed in the SDK as 0.3.1 (see Notes),
   verified on the phone before publishing, published and pinned (Context, Changes).
+- r10 (2026-12-05): SL-6 records the release steps done outside the repo, what is still open
+  and who owns it; the 5,000-task check moves to specs/006 and the cold-start delta is
+  retired (AC-5.2 there).

@@ -6,7 +6,8 @@
   Android resolves these before any JavaScript runs, so they cannot be read
   from the token set: they are COPIES of what the theme package generates from
   src/theme/brand.ts. src/theme/__tests__/nativeColors.test.ts fails the moment
-  a copy and its source disagree, and names the token to copy from.
+  a copy and its source disagree, names the token to copy from, and checks that
+  the pickers really paint with them.
 
   Which variant applies follows the app's Hiển thị setting, not the system's:
   src/theme/mode.ts sets the activity's night mode to match.
@@ -14,6 +15,9 @@
 <resources>
     <!-- theme.tone.accent.fg -->
     <color name="app_accent">#BB1800</color>
-    <!-- theme.color.surfaceContainerHigh -->
-    <color name="app_dialog_surface">#F3E5E3</color>
+    <!--
+      theme.color.surface — the picker body. Not the raised surfaceContainerHigh:
+      the platform's 54 % black weekday row falls under 4.5:1 on it (specs/006).
+    -->
+    <color name="app_dialog_surface">#FFF8F6</color>
 </resources>
