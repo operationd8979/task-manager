@@ -190,6 +190,44 @@ with a done, an overdue and a skipped row on screen (`a11y_*.xml`):
   splash (`#F7F7F7`) and then the timeline; the date picker from the form is still themed
   (light surface, brand header). Evidence in `temp/handoff-tech-debt/verification/vc11/`.
 
+## vc12: rn-theme 1.4.0 replaces the app's own night-mode module
+
+- rn-theme 1.4.0 (its spec 017) records the mode natively from `applyThemeMode`, so the
+  app's `NightMode` TurboModule, its `codegenConfig`, the `MainApplication` registration and
+  the `MainActivity` hook are removed (commit `c9add26`). rn-notification 0.12.0 comes in
+  the same commit; it only adds exported types, nothing in the app changes for it.
+- **What had to change in the app.** "Tự động" followed the phone by calling
+  `applyThemeMode('light' | 'dark')`. On 1.4.0 each of those calls would also be recorded
+  natively and pin the app to whichever scheme the phone had. `applyDisplayMode` now records
+  the user's choice through `applyThemeMode` once (Tự động as `system`) and follows the phone
+  with `UnistylesRuntime` directly (`src/theme/mode.ts`, `applyDisplayMode.test.ts`).
+- Gate: `npx tsc --noEmit` clean, `npm run lint` clean, `npm test` 53 suites / 472 tests,
+  `npm run check:native` 49 declared, 0 missing.
+- vc12, `1.0-12`, production environment, `-VersionCode 12`. `BUILD SUCCESSFUL in 11m 45s`
+  (log `C:\gtmp\build-vc12.log`; it shows `:chipmobilesdk_rn-theme` codegen running from the
+  published package). `.artifacts/android/TaskManager-1.0-12-release.apk`, SHA-256
+  `68b5a7a1afe855f596c68568d6eb491901acdfbcdef6c2983695e76b025f4d22`.
+- **Upgrade in place:** installed with `adb install -r` over vc11 on the emulator. 6 tasks in
+  `c_tasks` before and after, first install time unchanged. The first start wrote
+  `mode=system` to rn-theme's own preferences file. The old module's `display_mode.xml` is
+  left behind; nothing reads it.
+
+Cold starts recorded and read frame by frame as before (the blue frames are the launcher):
+
+| Display | Phone | Starts | Launch screen, then app |
+|---|---|---|---|
+| Tối | light | 2 | `#2E2E2E` then `#14100C`, no light frame |
+| Sáng | dark | 2 | `#F7F7F7` then `#FCF6F3`, no dark frame |
+| Tự động | light | 2 | `#F7F7F7` then `#FCF6F3` |
+| Tự động | dark | 1 | `#2E2E2E` then `#14100C` |
+
+- **Tự động while the app is open:** phone dark → app `#181211`; phone light → `#FFF8F6`;
+  dark → `#181211`; light → `#FFF8F6`. rn-theme's stored mode stayed `system` throughout.
+- **Pickers:** the date picker is light under Tự động on a light phone, and dark under Tối
+  on a light phone, matching the app.
+- Afterwards: Display back to Tự động (stored `system`), phone light. Evidence in
+  `temp/handoff-tech-debt/verification/vc12/`.
+
 ## The 004 and 005 "Not verified" items (AC-4.5)
 
 Each item is now **observed** (with where) or **retired** (with why). None is left open
@@ -226,7 +264,7 @@ without an owner.
   low-end phone that holds no test data worth keeping.
 - **A spoken TalkBack pass.** Injected gestures did not drive TalkBack. Roles, labels and
   the hidden timeline (vc11) were checked from the compressed accessibility tree instead.
-- **Anything on the phone.** vc10 was not installed on the S25 Ultra; Samsung's handling of
+- **Anything on the phone.** vc10, vc11 and vc12 were not installed on the S25 Ultra; Samsung's handling of
   `setApplicationNightMode` on the launch screen is therefore unobserved.
 - **Upgrade over the Play build** (005's item): waits for an internal-track upload.
 - **Keyboard state after a picker closes** (AC-1.6): not compared with vc9.
