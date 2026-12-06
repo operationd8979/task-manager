@@ -1,5 +1,5 @@
 ---
-status: building
+status: done
 rev: 1
 ---
 # Tech-debt and contrast sweep (2026-12)
