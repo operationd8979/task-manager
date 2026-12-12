@@ -2,6 +2,8 @@
 rev: 1
 spec_rev: 2
 design_rev: none
+gate: none
+approved_rev: 1
 ---
 # Plan: Theme package 1.0 migration
 
@@ -157,7 +159,7 @@ every themed stylesheet.
   empty; emulator: switch Sáng ↔ Tối in Settings, go back — timeline, open each sheet, every
   surface follows at once in both directions.
 - [x] SL-5 Records — covers FR-5, A-6 — verify: `docs/standards.md` names
-  `@chipmobilesdk/rn-theme@1.0.0`; `/sdd-design-build-system` re-synced and its link
+  `@chipmobilesdk/rn-theme@1.0.0`; `/factory:design-build-system` re-synced and its link
   recorded; 001 design-system note present.
 
 ## Verification

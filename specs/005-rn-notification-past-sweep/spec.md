@@ -1,6 +1,8 @@
 ---
 status: done
 rev: 4
+gate: none
+approved_rev: 4
 ---
 # rn-notification 0.11.0: the past-entry sweep
 

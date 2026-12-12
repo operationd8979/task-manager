@@ -1,7 +1,9 @@
 ---
 rev: 2
-spec_rev: 2
+spec_rev: 3
 design_rev: none
+gate: G4
+approved_rev: 2
 ---
 # Plan: SDK and native library upgrade (round 2)
 
@@ -256,7 +258,7 @@ ship. The upgrade record is written as each stage happens, not reconstructed at 
 - Full: `npm install` · `npm run check:native` · `npx tsc --noEmit` · `npm run lint` ·
   `npm test` · `npm run build:apk`
 - Device: per slice, logged in `upgrade-record.md` (D-6).
-- Evidence: filled by `/sdd-implement`, one line per AC.
+- Evidence: filled by `/factory:implement`, one line per AC.
   - AC-1.1: `package.json` pins rn-ads 0.10.0, rn-i18n 0.4.2, rn-local-db 0.7.0,
     rn-notification 0.10.0, rn-payment 0.10.0, rn-theme 1.3.2; rn-i18n-tooling `^0.1.1` →
     0.1.1 ✓

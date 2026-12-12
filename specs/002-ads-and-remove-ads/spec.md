@@ -1,6 +1,8 @@
 ---
 status: building
 rev: 4
+gate: none
+approved_rev: 4
 ---
 # Ads and Remove-ads purchase
 
@@ -348,7 +350,7 @@ that I know what the ads and the store receive before I rely on the app.
 - The interstitial counter persists across launches and counts create-form saves only
   (chosen 2026-10-11).
 - The banner sits at the bottom, not the top, because the top holds the day bar. Its exact
-  vertical order against the New-task bar is decided in `/sdd-design`, within FR-9 and
+  vertical order against the New-task bar is decided in `/factory:design`, within FR-9 and
   AC-2.6/AC-2.7.
 - Unknown status has no timeout (FR-1), because the product goal of never treating a payer
   as a non-payer outranks revenue. The cost: a device whose store never answers shows no ads.
@@ -356,7 +358,7 @@ that I know what the ads and the store receive before I rely on the app.
   flicker back in front of a user.
 - Restore is shown to every Android user with store billing, owners included. It appears in
   Settings and on the purchase screen.
-- The startup budget of 100 ms (FR-21) is a starting target. `/sdd-plan` measures the
+- The startup budget of 100 ms (FR-21) is a starting target. `/factory:plan` measures the
   baseline first.
 - Spec 001's assumption of Android + iOS is unchanged for task management. Only monetisation
   is Android-only; recording this in 001 is a separate refinement.

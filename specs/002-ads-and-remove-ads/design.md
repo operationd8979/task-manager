@@ -1,6 +1,8 @@
 ---
 rev: 1
 spec_rev: 1
+gate: G3
+approved_rev: 1
 ---
 # Design: Ads and Remove-ads purchase
 
@@ -98,7 +100,7 @@ Stories with no screen of their own:
   management.
 - Conflict, standards: `docs/standards.md` `## Design` still says "Design system: none
   yet", while this canvas uses the TaskManager design system. Recommendation: run
-  `/sdd-design-build-system` with that link to record it.
+  `/factory:design-build-system` with that link to record it.
 
 ## Changelog
 

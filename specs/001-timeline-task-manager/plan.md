@@ -1,3 +1,10 @@
+---
+rev: 1
+spec_rev: 1
+design_rev: none
+gate: G4
+approved_rev: 1
+---
 # Implementation Plan: Ứng dụng quản lý công việc theo Timeline (MVP)
 
 **Branch**: `001-timeline-task-manager` | **Date**: 2026-08-02 (cập nhật 2026-08-05) | **Spec**: [spec.md](./spec.md)

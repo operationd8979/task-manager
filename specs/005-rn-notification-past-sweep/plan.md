@@ -2,6 +2,8 @@
 rev: 3
 spec_rev: 4
 design_rev: none
+gate: none
+approved_rev: 3
 ---
 # Plan: rn-notification 0.11.0: the past-entry sweep
 
@@ -175,7 +177,8 @@ the desired-set logic or the diagnostics wiring (FR-10, Non-goals).
     inverted ✓
   - AC-4.2 — **not verified**: `run-as` refuses the release build (`package not debuggable`),
     so its database could not be read, and the Play copy that held those rows is now gone.
-    A-4 stays open, as AC-4.2 allows
+    A-4 stays open, as AC-4.2 allows. Met by the AC's second branch: A-4 is listed as not
+    verified with that reason in the record ✓
   - AC-4.3 — `diagnostics.test.ts` "keeps a swept past entry out of the log" ✓
   - AC-4.4 — `diagnostics.test.ts` "records one row for a past entry it could not cancel"
     (fails when inverted) and `sync.test.ts` "reconciles on the same pass when maintenance

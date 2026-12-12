@@ -2,6 +2,8 @@
 rev: 10
 spec_rev: 4
 design_rev: 1
+gate: G4
+approved_rev: 10
 ---
 # Plan: Ads and Remove-ads purchase
 
@@ -919,7 +921,7 @@ and owned states. The build environment is chosen when the bundle is built. All 
 - r7 (spec r2): FR-2 now states the 7-day ceiling that D-10 already implements, so SL-1
   stays done; AC-7.4 is unchanged and AC-7.5 is new in SL-8. The design (r1, `spec_rev: 1`)
   predates US-10, so the privacy policy row has no artboard; D-23/D-24 place it with
-  existing patterns. `/sdd-design` can draw it if wanted.
+  existing patterns. `/factory:design` can draw it if wanted.
 - The owner's Play Console, AdMob, website and payout steps are tracked in the release
   checklist doc: https://claude.ai/code/artifact/5a6f7329-aff2-4015-b1b7-173eb88c5bd0
 - 2026-10-18, FR-24 progress: Play app `io.github.operationd8979.taskmanager` created, test

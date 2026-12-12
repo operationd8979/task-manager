@@ -1,3 +1,9 @@
+---
+status: done
+rev: 1
+gate: none
+approved_rev: 1
+---
 # Feature Specification: Ứng dụng quản lý công việc theo Timeline (MVP)
 
 **Feature Branch**: `001-timeline-task-manager`

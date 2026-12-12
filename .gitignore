@@ -1,7 +1,5 @@
-# This boilerplate ships the agent/spec system only. The React Native sections below
-# are pre-seeded so that an app created inside this repo is covered from the first
-# commit. If the RN CLI overwrites this file during init, re-add the two blocks marked
-# BOILERPLATE — losing them means committing secrets or generated agent skills.
+# Keep the two blocks marked BOILERPLATE: losing them means committing secrets or
+# generated agent skills.
 
 # node.js
 #

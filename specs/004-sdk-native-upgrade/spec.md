@@ -1,6 +1,8 @@
 ---
 status: done
-rev: 2
+rev: 3
+gate: none
+approved_rev: 3
 ---
 # SDK and native library upgrade (round 2)
 
@@ -97,7 +99,7 @@ version, so that the update changes nothing I see.
   identified by its "Test Ad" badge, with the "Remove ads" link beside it (002 AC-2.1).
 - AC-4.2 Given the same state, when the user creates a third new task, then a full-screen test
   ad appears and closing it returns to the timeline (002 US-8).
-- AC-4.3 Given a device forced into a consent region on a fresh install, when the app starts,
+- ~~AC-4.3~~ (r3: retired in 006, record "Verification debts": not verifiable while rn-ads has no consent test-device ID; moved to 002's release pass) Given a device forced into a consent region on a fresh install, when the app starts,
   then the consent form appears before any ad request, and Settings → Privacy options reopens
   it (002 AC-6.1, AC-6.4).
 - AC-4.4 Given the device offline, when the timeline shows, then the banner area and its link
@@ -149,7 +151,7 @@ with a licence-tester account (002 AC-7.3).
 - AC-6.6 Given the purchase is refunded and revoked in the Play Console, when the app next
   cold-starts online after Play has the revoke, then the status is not owned and ads resume;
   foreground returns in the session that saw the purchase keep ads off (002 US-9, FR-3).
-- AC-6.7 Given a development build, when the user taps Buy, then no store transaction is
+- ~~AC-6.7~~ (r3: retired in 006, record "Verification debts": owner's decision of 2026-11-22, no Play billing on the emulator) Given a development build, when the user taps Buy, then no store transaction is
   created and the screen says purchases are disabled in this build (002 AC-7.1).
 
 ### US-7 Full device pass on the final build (P3)
@@ -157,7 +159,7 @@ with a licence-tester account (002 AC-7.3).
 As the app maintainer, I want every user-facing feature exercised on the final build, so that
 a regression anywhere is found before release, not only on the paths these packages touch.
 
-- AC-7.1 Given the final build (all of FR-1 and FR-2), when it is installed over a baseline
+- ~~AC-7.1~~ (r3: retired in 006, record "Verification debts": owner's decision of 2026-11-22 to take Play vc4 as the reference) Given the final build (all of FR-1 and FR-2), when it is installed over a baseline
   install, then US-2 passes again.
 - AC-7.2 Given the final build on a physical Android device, when every P1 story of specs 001,
   002 and 003 is exercised, then each behaves as its spec states.
@@ -230,7 +232,7 @@ a regression anywhere is found before release, not only on the paths these packa
   upgraded packages require. The app imports none of them directly.
 - A-7 rn-theme 1.3.2 is a patch. `docs/standards.md` and the Claude Design system are not
   re-synced here; if the patch changes a token, the record notes it and
-  `/sdd-design-build-system` follows separately.
+  `/factory:design-build-system` follows separately.
 - A-8 The licence-tester account, a Play testing track and the Play Console refund access
   that US-6 needs are available to the maintainer, as they were for 002 AC-7.3.
 - A-9 The raw input's measured "does not break" items are taken as expectations, and US-3
@@ -244,3 +246,5 @@ a regression anywhere is found before release, not only on the paths these packa
 - r1 (2026-11-21): created.
 - r2 (2026-11-29): AC-6.6 now expects the revoke at the next cold start, as 002 US-9 and FR-3
   require; it said the next foreground return, which contradicted the requirement it cites.
+- r3 (2026-12-12): retired AC-4.3, AC-6.7 and AC-7.1, as spec 006's record already did (its
+  "Verification debts" table gives each reason). Their evidence lines in the plan stay as history.
