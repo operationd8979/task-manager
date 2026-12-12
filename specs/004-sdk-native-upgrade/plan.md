@@ -1,7 +1,9 @@
 ---
 rev: 2
-spec_rev: 2
+spec_rev: 3
 design_rev: none
+gate: G4
+approved_rev: 2
 ---
 # Plan: SDK and native library upgrade (round 2)
 

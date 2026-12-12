@@ -2,6 +2,8 @@
 rev: 10
 spec_rev: 4
 design_rev: 1
+gate: G4
+approved_rev: 10
 ---
 # Plan: Ads and Remove-ads purchase
 

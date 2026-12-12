@@ -19,10 +19,11 @@ small-feature lane: no `product/` docs. Feature docs live in `specs/<NNN>-<slug>
 - The plugin's `shared/conventions.md` defines IDs, revisions, `gate` and `approved_rev`,
   and how to ask when the owner is away. Read it before editing a spec, plan or design doc
   by hand. The owner approves a gated doc (`G3` design, `G4` plan) by merging its PR.
-- Specs 001–006 were written before the factory plugin: they carry no `gate` or
-  `approved_rev`, and 001 uses an older layout (`tasks.md`, `research.md`). They were all
-  approved by merge; add the factory fields only when a feature is revisited.
-- `/factory:status` shows where each feature stands and what is next.
+- Spec 001 predates the factory and keeps its older layout (`tasks.md`, `research.md`, no
+  slices or `AC-n.m` IDs); only its frontmatter follows the conventions.
+- `/factory:status` shows where each feature stands and what is next; `--check` must pass
+  before a PR. `.github/workflows/factory-status.yml` publishes the same report on every
+  push to `master` for the factory portal.
 - `/factory:design-build-system` builds the Claude Design system from the theming source
   and records it in `docs/standards.md`.
 

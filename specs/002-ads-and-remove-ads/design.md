@@ -1,6 +1,8 @@
 ---
 rev: 1
 spec_rev: 1
+gate: G3
+approved_rev: 1
 ---
 # Design: Ads and Remove-ads purchase
 

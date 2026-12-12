@@ -1,7 +1,9 @@
 ---
 rev: 2
-spec_rev: 1
+spec_rev: 2
 design_rev: none
+gate: none
+approved_rev: 2
 ---
 # Plan: Tech-debt and contrast sweep (2026-12)
 
@@ -134,21 +136,26 @@ record edits.
   `TEMP=C:\gtmp TMP=C:\gtmp`
 - Evidence (2026-12-05, vc10 on the emulator; details in `upgrade-record.md`):
   - AC-1.1–AC-1.4: 12 captures (6 modes × 2 pickers), body `#FFF8F6` / `#181211` in every
-    one, single-mode colours; contrast 4.55:1 minimum (light weekday row).
-  - AC-1.5, AC-1.6: 24-hour dial, 22:00 set and saved, timeline shows `22:00, Picker22`.
+    one, single-mode colours; contrast 4.55:1 minimum (light weekday row) ✓
+  - AC-1.5, AC-1.6: 24-hour dial, 22:00 set and saved, timeline shows `22:00, Picker22` ✓; the keyboard state
+    after a picker closes was not compared with vc9 (record, "Not verified")
   - AC-2.1–AC-2.4: cold-start recordings, no opposite-colour frame except the first start
-    after upgrading from vc9.
+    after upgrading from vc9 ✓ — vc9 never wrote the native
+    copy of the choice, so that one start cannot follow it (record)
   - AC-3.1–AC-3.3: `nativeColors.test.ts` fails on the old `styles.xml` (missing
-    `android:windowBackground`) and passes now.
-  - AC-4.1: `ReminderProvider.test.tsx`, fails when `operation` changes.
+    `android:windowBackground`) and passes now ✓
+  - AC-4.1: `ReminderProvider.test.tsx`, fails when `operation` changes ✓
   - AC-4.2: **not met** — notify-kit fires the lost reminder 7 min 38 s late on the next
-    start, before JS runs. Reported to the owner as an rn-notification finding.
-  - AC-4.3: SC-004 ≈ 0.30 s with 5,000 tasks; SC-006 not judgeable on the emulator.
+    start, before JS runs. Reported to the owner as an rn-notification finding. AC retired in spec r2;
+    the fix is a separate rn-notification spec.
+  - AC-4.3: SC-004 ≈ 0.30 s with 5,000 tasks; SC-006 frames measured and recorded, not
+    judgeable on the emulator; a low-end phone run is the follow-up the AC allows ✓
   - AC-4.4: roles and labels from the accessibility tree; spoken pass not run; one defect
     (form sheet does not hide the timeline from the screen reader), fixed in vc11 and checked
-    with `uiautomator dump --compressed` against vc10 (upgrade record, vc11 section).
-  - AC-4.5: every 004/005 item observed or retired.
-  - AC-5.1, AC-5.2: standards line and 002 SL-6 record edited.
+    with `uiautomator dump --compressed` against vc10 (upgrade record, vc11 section) ✓ — from the tree TalkBack reads; a spoken
+    pass is listed as not verified
+  - AC-4.5: every 004/005 item observed or retired ✓
+  - AC-5.1, AC-5.2: standards line and 002 SL-6 record edited ✓
   - Gate: tsc clean, lint clean, 51 suites / 466 tests, `check:native` 0 missing.
 
 ## Notes

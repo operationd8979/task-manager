@@ -1,6 +1,8 @@
 ---
 status: building
 rev: 4
+gate: none
+approved_rev: 4
 ---
 # Ads and Remove-ads purchase
 

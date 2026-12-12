@@ -1,6 +1,8 @@
 ---
 status: done
 rev: 2
+gate: none
+approved_rev: 2
 ---
 # Theme package 1.0 migration
 

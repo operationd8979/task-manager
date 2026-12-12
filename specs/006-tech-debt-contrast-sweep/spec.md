@@ -1,6 +1,8 @@
 ---
 status: done
-rev: 1
+rev: 2
+gate: none
+approved_rev: 2
 ---
 # Tech-debt and contrast sweep (2026-12)
 
@@ -76,7 +78,7 @@ reason, so that the records stop carrying debt nobody intends to pay.
   installs, then a test asserts the error-log row it writes (the event's code and the
   operation `reminder.sdk`, nothing else), and that unmounting uninstalls the sink. Which
   events reach the sink stays covered by `diagnostics.test.ts`.
-- AC-4.2 Given a reminder whose alarm was lost while the app was not running (force-stop),
+- ~~AC-4.2~~ (r2: not met — react-native-notify-kit shows the lost reminder late, before the app's code runs; the fix is an rn-notification change, moved to its own spec as the owner agreed on 2026-12-06) Given a reminder whose alarm was lost while the app was not running (force-stop),
   when the app next starts after its due time, then no late notification is shown — observed
   on the emulator and recorded; whether the sweep or the lost alarm is the reason is recorded
   as what could and could not be told apart.
@@ -139,3 +141,5 @@ does not start from stale facts.
 ## Changelog
 
 - r1 (2026-12-05): created from the Q1–Q12 verification pass.
+- r2 (2026-12-12): retired AC-4.2, which the record found not met; its fix moved to a
+  separate rn-notification spec.

@@ -2,6 +2,8 @@
 rev: 1
 spec_rev: 2
 design_rev: none
+gate: none
+approved_rev: 1
 ---
 # Plan: Theme package 1.0 migration
 

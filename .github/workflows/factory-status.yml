@@ -1,0 +1,48 @@
+# Installed by the factory plugin (/factory:init-app). Do not edit in the app repo:
+# change the template in operationd8979/app-factory instead.
+#
+# On every push to the default branch (main or master), computes where each product doc and feature stands and
+# publishes it as factory-status.json on the `factory-status` branch, where the
+# status board reads it. The branch holds a single commit, replaced each run, so
+# main gets no bot commits.
+#
+# Needs the app-factory repository's Actions access set to "Accessible from
+# repositories owned by operationd8979" (Settings → Actions → General → Access).
+name: factory-status
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: factory-status
+  cancel-in-progress: true
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: status
+        uses: operationd8979/app-factory/actions/factory-status@main
+
+      - name: Publish to the factory-status branch
+        env:
+          REPORT: ${{ steps.status.outputs.path }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/factory-status-branch"
+          rm -rf "$dir" && mkdir -p "$dir" && cd "$dir"
+          git init -q -b factory-status
+          cp "$REPORT" factory-status.json
+          git add factory-status.json
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -qm "factory-status for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" factory-status
+          echo "Published factory-status.json for ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
