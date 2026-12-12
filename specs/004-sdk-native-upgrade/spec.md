@@ -230,7 +230,7 @@ a regression anywhere is found before release, not only on the paths these packa
   upgraded packages require. The app imports none of them directly.
 - A-7 rn-theme 1.3.2 is a patch. `docs/standards.md` and the Claude Design system are not
   re-synced here; if the patch changes a token, the record notes it and
-  `/sdd-design-build-system` follows separately.
+  `/factory:design-build-system` follows separately.
 - A-8 The licence-tester account, a Play testing track and the Play Console refund access
   that US-6 needs are available to the maintainer, as they were for 002 AC-7.3.
 - A-9 The raw input's measured "does not break" items are taken as expectations, and US-3

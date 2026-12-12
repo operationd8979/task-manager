@@ -1,15 +1,14 @@
 # Engineering standards
 
-Binding rules for this repository, and the only project-specific input of the SDD workflow
-(`/sdd-*` skills). A feature that must deviate from a rule records the deviation and its
-justification in its plan's *Standards* section; silence is not an override. Changes to this
-file are reviewed like code.
+Binding rules for this repository, and the only project-specific input of the feature
+workflow (the `/factory:*` skills of the factory plugin). A feature that must deviate from a
+rule records the deviation and its justification in its plan's *Standards* section; silence
+is not an override. Changes to this file are reviewed like code.
 
 ## Project
 
 - **Type**: mobile application, single React Native codebase for iOS and Android.
 - **Stack**: derive versions from `package.json` and `tsconfig.json`; never pin them here.
-  No `package.json` yet means the app is not created — see `README.md`.
 - **Layout** — a file's directory decides what it may import; imports flow
   UI → hooks → domain → data only:
 

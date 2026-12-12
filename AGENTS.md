@@ -1,23 +1,30 @@
 # Project context
 
-A React Native application. **Derive the stack from `package.json` and `tsconfig.json`
-rather than assuming versions** — nothing in this file is version-pinned, deliberately,
-so it stays correct as the app upgrades.
-
-If those files do not exist yet, this repository is still the un-initialised boilerplate:
-the agent/spec system is present but the application has not been created. See `README.md`
-for the bootstrap steps before planning any feature.
+Task Manager: an offline-first React Native app that shows the day's tasks on a timeline,
+built on the `@chipmobilesdk` SDK. **Derive the stack from `package.json` and
+`tsconfig.json` rather than assuming versions** — nothing in this file is version-pinned,
+deliberately, so it stays correct as the app upgrades.
 
 Binding engineering rules live in `docs/standards.md`; read it before planning or
 implementing a feature, not before every edit.
 
-# Feature workflow (SDD)
+# Feature workflow (factory plugin)
 
-Non-trivial features go `/sdd-spec` → `/sdd-clarify` (optional) → `/sdd-design` (UI,
-optional) → `/sdd-plan` → `/sdd-implement`; any step can be re-run to refine. Feature docs
-live in `specs/<NNN>-<slug>/`. Shared rules are in `.claude/sdd/conventions.md` — read them before
-editing a spec, plan or design doc by hand. `/sdd-design-build-system` builds the Claude
-Design system from the theming source and records it in `docs/standards.md`.
+The workflow skills come from the `factory` plugin (marketplace
+`operationd8979/app-factory`), not from this repository. Non-trivial features go
+`/factory:spec` → `/factory:clarify` (optional) → `/factory:design` (UI, optional) →
+`/factory:plan` → `/factory:implement`; any step can be re-run to refine. This app uses the
+small-feature lane: no `product/` docs. Feature docs live in `specs/<NNN>-<slug>/`.
+
+- The plugin's `shared/conventions.md` defines IDs, revisions, `gate` and `approved_rev`,
+  and how to ask when the owner is away. Read it before editing a spec, plan or design doc
+  by hand. The owner approves a gated doc (`G3` design, `G4` plan) by merging its PR.
+- Specs 001–006 were written before the factory plugin: they carry no `gate` or
+  `approved_rev`, and 001 uses an older layout (`tasks.md`, `research.md`). They were all
+  approved by merge; add the factory fields only when a feature is revisited.
+- `/factory:status` shows where each feature stands and what is next.
+- `/factory:design-build-system` builds the Claude Design system from the theming source
+  and records it in `docs/standards.md`.
 
 # SDK packages (@chipmobilesdk/*)
 
@@ -59,6 +66,5 @@ Adding a package therefore costs one line of always-on context, not a document.
 
 ## Commands
 
-- `node scripts/bootstrap-agent-system.mjs` — one-time wiring after the app is created
 - `npm run sync:skills` — re-sync SDK skills (also runs automatically on `postinstall`)
 - `cat .claude/skills/sdk-manifest.json` — which skills are installed, at which versions
